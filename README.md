@@ -1,56 +1,51 @@
-# FK Chest Checker (AGOP Container Index) 0.1
+# FK Chest Checker (0.1.0)
 
-Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描附近容器，建立独立容器索引，
-支持查询、世界内描边高亮、容器界面格子高亮与容器内容预览。
+Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描附近容器，把结果写入
+[ChestTracker](https://github.com/JackFred2/ChestTracker) 的记忆库（MemoryBank）。
 
-> **架构红线（0.1 起）**
-> - 数据通道**只**使用 `servux:litematics` 直连协议，不再依赖 Litematica 的
->   `EntitiesDataStorage` / Servux handler，也不依赖 malilib。
-> - 世界高亮使用 **Fabric 原生渲染事件**（`WorldRenderEvents`），不再使用 Litematica 的
->   投影渲染/`RenderEventHandler`。
-> - 容器界面格子高亮使用 Mixin 注入 `HandledScreen.render` 的 `TAIL`，保证画在容器背景和物品之上。
-> - 依赖仅：`fabricloader`、`minecraft`、`java`、`fabric-api`。
+> **定位**：ChestTracker 的数据源插件，不重复实现索引/搜索界面/世界高亮。
+> 服务器上不需要打开容器，本模组就能把容器内容变成 ChestTracker 可搜索、可高亮的记录。
 
-## 功能
+## 架构红线
 
-- **F7 / `/ci scan`**：向附近区块发送 Servux `BulkEntityRequest`，取回方块实体 NBT（含槽位与嵌套组件）。
-- **独立索引**：按服务器 + 维度持久化到 `config/fk-chest-checker/<server>/<dimension>.json`，
-  记录每个容器的槽位内容（`slots`）和槽位内潜影盒/收纳袋内容（`nestedSlots`）。
-- **`/ci find <物品>`**：按 id / 英文名 / 中文名片段查询，高亮所在容器并设置格子高亮目标。
-- **F9 界面**：ChestTracker 风格图标网格；右侧容器列表 + 底部 9 列容器内容预览，
-  悬停潜影盒格子可展开其内部槽位。
-- **容器格子高亮**：打开任意容器界面时，目标物品格金色描边；内含目标物品的潜影盒格紫色描边。
-- **`/ci slots`**：诊断当前打开容器界面的槽位/嵌套内容。
+- 数据通道**只**用 `servux:litematics` 直连协议；不依赖 Litematica 的
+  `EntitiesDataStorage`，不使用 malilib / 投影渲染。
+- 搜索、列表、世界描边、潜影盒预览全部由 ChestTracker 提供（LGPL-3.0，运行时依赖）。
+- 本仓库只维护：Servux 协议客户端、NBT→ItemStack、扫描会话、ChestTracker 写入桥、命令与无头测试。
+
+## 功能（目标）
+
+- **F7 / `/fk scan`**：按区块请求 Servux 方块实体 NBT（半径默认 32）。
+- **解析槽位**：箱子/潜影盒/木桶等容器的 `Items`，保留潜影盒的 `minecraft:container` 组件。
+- **写入 ChestTracker**：每个容器生成一条 Memory，`MemoryBank.addMemory(维度, 坐标, memory)`；
+  之后在 ChestTracker 里搜索、看高亮、看内容都与手动记录一致。
+- **`/fk debug`**：直连握手、区块请求、写入统计。
+- 不再提供自研 F9 界面 / 世界描边（0.2 再评估“容器界面内目标格子高亮”）。
 
 ## 构建（离线，无 Gradle）
-
-本仓库按当前机器环境使用离线构建脚本（复用本机 Minecraft/Fabric 库）：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 ```
 
-产物：`build/fk-chest-checker-0.1.0.jar`。安装到客户端 `mods/` 后重启游戏。
+产物：`build/fk-chest-checker-0.1.0.jar`；需要客户端已安装 ChestTracker ≥ 2.6.0。
 
 ## 无头测试
 
 见 [docs/headless-testing.md](docs/headless-testing.md)：
 
-1. `tests/protocol_bot/`：Python 协议机器人，直连本地 Fabric 服务器，完成登录/配置阶段，
-   发送 Servux metadata + bulk 请求并校验返回 NBT（完全无窗口）。
-2. `-Dfkchest.selftest=true`：真实客户端自测模式（窗口不可见/在屏幕外），自动执行扫描、
-   索引校验、打开容器并校验格子高亮像素，输出 `build/selftest-report.json`。
+1. `tests/protocol_bot/`：Python 机器人直连本地 Fabric 服务器，完成登录/配置阶段，
+   发 Servux 请求并断言返回 NBT（完全无窗口）。
+2. `-Dfkchest.selftest=true`：隐藏窗口客户端自测，自动扫描并断言 ChestTracker Memory。
 
-## 目录
+## 文档
 
-```
-src/main/java/world/agop/chestindex/
-  core/       纯 Java：索引模型、NBT 解析、Servux 协议编解码
-  client/     Fabric 客户端集成：网络、渲染、命令、GUI
-tests/        无头测试（协议机器人 + 自测脚本）
-docs/         架构、协议、测试说明
-```
+- [全套实现路径](docs/implementation-plan.md)（施工图 / 验收口径）
+- [架构](docs/architecture.md)
+- [Servux 协议](docs/servux-protocol.md)
+- [无头测试](docs/headless-testing.md)
 
-## 版本
+## 状态
 
-- `0.1.0`：直连 Servux 全功能重写（进行中）。
+- `0.1.0`：进行中。仓库骨架与施工图已提交；协议/解析/写入/测试按
+  [implementation-plan](docs/implementation-plan.md) 第 5 节推进。
