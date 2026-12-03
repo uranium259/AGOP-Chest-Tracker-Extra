@@ -1,45 +1,60 @@
-# Servux `servux:litematics` 直连协议
+# Servux `servux:litematics` 直连协议（0.1.0 实测）
 
-来源：本机 Servux `servux-fabric-1.21.1-0.3.17` 的行为 + 实测。
+来源：本地 `servux-fabric-1.21.1-0.3.17` + 协议机器人实测（`tests/protocol_bot`）。
+本模组不依赖 Litematica；以下结论均由机器人/客户端直接验证。
 
-## 通道与包体
+## 通道与注册
 
-- 自定义 payload 通道：`servux:litematics`
-- 包体第一个字段是 **varint 包类型 id**，之后跟类型相关数据。
-- 所有 NBT 均为 **network NBT**（带根 compound，无根名称）。
-- 服务端协议版本：`1`。
+- payload 通道：`servux:litematics`。
+- 客户端进服后必须声明该通道（Fabric 服务端 `ServerPlayNetworking.canSend` 才会放行）：
+  - 机器人：Play 态发 `minecraft:register`，内容为 NUL 分隔的 ASCII 通道名；
+  - 真实客户端：Fabric payload 类型注册后自动完成。
+- 包体第一个字段：varint 包类型 id；NBT 为 **network NBT**（1.20.2+ 匿名根）。
 
 | id | 方向 | 名称 | 负载 |
 |----|------|------|------|
-| 1 | S2C | Metadata | NBT：`{version:int, servux:string}` |
-| 2 | C2S | MetadataRequest | NBT（服务端不读内容；Litematica 发 `{version:<mod版本>}`） |
+| 1 | S2C | Metadata | NBT `{version:int, servux:string, id?, name?}` |
+| 2 | C2S | MetadataRequest | NBT（服务端只做注册，不读内容） |
 | 5 | S2C | 单个方块实体 | NBT |
-| 7 | C2S | BulkEntityRequest | `ChunkPos(long)` + NBT：`{Task:"BulkEntityRequest", minY:int, maxY:int}` |
-| 11 | S2C | BulkEntityReply（分片） | varint 事务 id + NBT，或原始分片字节 |
+| 7 | C2S | BulkEntityRequest | `long chunkPos` + NBT `{Task:"BulkEntityRequest",minY:int,maxY:int}` |
+| 10 | S2C | 分片开始 | 分片数据（含首片总长度） |
+| 11 | S2C | 分片数据 | 分片字节 |
+
+> 10/11 都是服务端大数据包分片；12/13 是 C2S 方向。第一片开头是 varint **总长度**，
+> 之后每片直接追加字节。**分片 payload 前面没有 transactionId**；
+> 重组完成后的数据开头才是 varint transactionId（实测 `-1`）+ NBT。
 
 ## 握手
 
-1. 客户端 `JOIN` 后发送 `C2S 2`（MetadataRequest）。
-2. 服务端回 `S2C 1`，客户端读到 `version == 1` 才视为可用。
-3. 若 3 秒内没收到，重试；Litematica 可能在之后注册 receiver 覆盖我们，
-   因此每次重试前重新确认 receiver 注册（0.1 无 Litematica 依赖，不存在覆盖问题）。
-4. 失败（权限不足/通道未开放）由服务端聊天消息或超时判定。
+1. 发 C2S 2（MetadataRequest）。
+2. 收 S2C 1，`version == 1` 视为可用；否则禁用。
+3. 3 秒未收到则重试；60 次后放弃。
+4. 权限不足/通道未开放：服务端聊天报错或超时。
 
-## Bulk 请求与分片
+## Bulk 请求
 
-- 每个区块发一个 `C2S 7`，`minY=-64, maxY=320`（本模组固定范围）。
-- 服务端把 `{Task:"BulkEntityReply", TileEntities:[...], chunkX:int, chunkZ:int}` 拆成多个
-  `S2C 11`；分片首部含事务 id（varint），需要按事务 id 重组后再解析 NBT。
-- 解析后每个方块实体 NBT 形如：
+- 每个区块一个 C2S 7；`minY=-64, maxY=320`（服务端会 clamp）。
+- `ChunkPos.toLong()`：**x 在低 32 位、z 在高 32 位**
+  （写反会导致服务端回复另一个区块）。
+- 区块必须已加载；未加载时服务端聊天报错，客户端按 `[x, z]` 标记失败区块。
+- 响应 NBT：
   ```
-  {id:"minecraft:chest", x:0, y:0, z:0,
-   Items:[{Slot:0b, id:"minecraft:shulker_box", count:1,
-           components:{"minecraft:container":[{slot:0, item:{id:"minecraft:diamond", count:3}}]}}]}
+  {Task:"BulkEntityReply", chunkX:int, chunkZ:int,
+   TileEntities:[{id:"minecraft:chest", x,y,z,
+     Items:[{Slot:0b, id:"minecraft:diamond", count:3,
+             components:{"minecraft:container":[...]}}]}]}
   ```
-- 失败时服务端用聊天消息报错（权限不足 / 区块未加载），聊天监听用于快速标记失败区块。
 
-## 无头验证
+## 实测断言（机器人）
 
-`tests/protocol_bot/` 用一个最小 Minecraft 1.21.1 协议客户端（离线模式）复现：
-握手 → 登录 → 配置阶段 → Play → 发送 Servux metadata/bulk → 校验返回 NBT。
-不启动游戏、不创建窗口。
+- metadata `version=1`，`servux=servux-fabric-1.21.1-0.3.17`；
+- 箱子 `(0,-60,11)`：slot0 钻石 ×3；slot5 潜影盒内含下界合金块 ×5；slot6 平滑石头 ×64；slot7 空潜影盒；
+- 潜影盒 `(2,-60,12)`：下界合金块 ×5 + 钻石 ×7；
+- 箱子 `(-2,-60,12)`：下界合金块 ×8。
+
+## 客户端实现要点
+
+- `ServuxPayload`：`CustomPayload` + `PacketCodec`（原始字节）。
+- 收包：读 varint 类型；1 → NBT；11 → 分片；其它忽略。
+- 分片：首片读 varint 总长度，累计到够长后解析 `varint transactionId + NBT`。
+- 发送：`ClientPlayNetworking.canSend(ID)` 为 true 才 `send`。

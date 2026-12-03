@@ -304,6 +304,6 @@ if ($Install) {
 }
 
 Write-Host ""
-Write-Host "Next: in game press F7 to scan containers within 32 blocks; use /ci find <item>."
-Write-Host "Log: $InstanceDir\logs\latest.log (search for agop-container-index)"
+Write-Host "Next: in game press F7 (or /fk scan) to scan containers into ChestTracker."
+Write-Host "Log: $InstanceDir\logs\latest.log (search for chest-checker)"
 

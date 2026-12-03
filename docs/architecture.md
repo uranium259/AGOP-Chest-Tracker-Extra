@@ -1,88 +1,76 @@
-# 架构（0.1）
+# 架构（0.1.0）
 
-## 目标
+## 定位
 
-一个**不依赖投影（Litematica）**的客户端容器索引模组：
+**ChestTracker 的数据源插件**：
 
-1. 用 `servux:litematics` 直连协议从服务器取回方块实体 NBT；
-2. 本地解析成槽位级容器索引（含潜影盒/收纳袋嵌套内容）；
-3. 用 Fabric 原生能力完成查询、世界描边、容器格子高亮、内容预览。
+> 不打开容器，也能把服务器上的容器内容变成 ChestTracker 的记忆。
 
-## 分层
+本模组不实现搜索界面、容器列表、世界高亮、潜影盒预览——这些由 ChestTracker 提供；
+本模组只负责 **直连 Servux 扫描 → 解析 NBT → 写入 MemoryBank**。
+
+## 红线
+
+- 数据通道只使用 `servux:litematics` 直连协议；
+- 不依赖 Litematica 的 `EntitiesDataStorage`，不依赖 malilib / 投影渲染；
+- 不在本地另建索引文件；ChestTracker 的 MemoryBank 就是唯一存储。
+
+## 模块
 
 ```
-core/    纯 Java（不 import Minecraft / Fabric）——可被无头测试直接调用
-  model/       ContainerEntry、SlotStack、DimensionIndex、IndexStore(JSON)
-  nbt/         轻量 NBT 读写（network NBT，1.21.1 组件结构）
-  servux/      Servux 包编解码、分片重组、请求/响应状态机
-  search/      查询、匹配、聚合
-
-client/  Fabric 客户端（只做 I/O 与渲染，不含业务规则）
-  network/     Fabric payload 收发、连接生命周期
-  render/      WorldRenderEvents 世界描边、HandledScreen Mixin 格子高亮
-  gui/         F9 搜索界面（图标网格 + 容器列表 + 内容预览）
-  command/     /ci 命令、Tab 补全
-  index/       把 core 索引落到 config 目录、按 tick 驱动扫描
+world.agop.chestchecker
+  ContainerIndexMod     客户端入口：F7 键位、tick、/fk 命令注册
+  ModConfig             半径/超时配置（config/fk-chest-checker.json）
+  mc/McApi              intermediary 包装：MinecraftClient、聊天、玩家坐标、键位、命令
+  network/
+    ServuxPayload       CustomPayload（servux:litematics，原始字节）
+    ServuxClient        握手、BulkEntityRequest、分片重组、失败区块
+  nbt/ContainerNbt      方块实体 NBT → List<SlotItem> → List<ItemStack>
+  chesttracker/
+    ChestTrackerBridge  MemoryBank 获取、MemoryBuilder、addMemory
+  scan/ScanManager      扫描会话：区块范围、超时、统计、`/fk debug`
+  command/FkCommand     /fk scan|debug|save
 ```
-
-**关键点**：业务/协议逻辑全部在 `core`，`client` 只做适配，因此无头测试可以直接测 `core`。
 
 ## 数据流
 
 ```
-F7 / /ci scan
-  → client.command / keybind
-  → client.index.ScanSession
-      → core.servux.BulkRequest(chunk, minY, maxY)
-      → client.network 发送 servux:litematics C2S(7)
-  ← 服务端 S2C(11) 分片
-      → core.servux.SplitReassembler
-      → core.nbt 解析 BulkEntityReply
-      → core.model.ContainerEntry（slots + nestedSlots + 聚合 items）
-      → client.index.IndexStore 持久化 JSON
-查询 / 世界高亮 / 格子高亮 / GUI 全部读同一份索引
+F7 / /fk scan
+  → ScanManager 计算半径内区块
+  → ServuxClient.requestChunkData(chunk, -64, 320)
+       payload: varint 7 + long chunkPos + NBT {Task:"BulkEntityRequest",minY,maxY}
+  ← S2C 11 分片（首片 varint 总长度；重组后 varint transactionId + NBT）
+       {Task:"BulkEntityReply",chunkX,chunkZ,TileEntities:[...]}
+  → ContainerNbt：Items[i] 复制、去掉 Slot、ItemStack.fromNbt(world registries)
+  → ChestTrackerBridge.write(维度, x,y,z, block, items)
+       MemoryBuilder.create(items).inContainer(block).build()
+       MemoryBank.addMemory(dimensionId, pos, memory)
+  → ChestTracker：搜索、世界高亮、Tooltip/潜影盒预览、WhereIsIt
 ```
 
-## 渲染
+## 关键实现点
 
-### 世界描边
+1. **payload 注册**：`PayloadTypeRegistry.playS2C/playC2S().register(ID, CODEC)`，
+   `ClientPlayNetworking.registerGlobalReceiver`；发送前 `canSend(ID)`。
+2. **分片**：S2C 11 的 payload body 直接是分片字节，首片开头是 varint 总长度；
+   **不要在分片前读 transactionId**——它在重组后的数据开头。
+3. **ItemStack 转换**：`Items` 项含 `{Slot,id,count,components}`，1.21.1 的 ItemStack NBT
+   不含 `Slot`，需复制并移除后再 `class_1799.method_57359(registries, nbt)`；
+   `registries = client.world.method_30349()`。
+4. **写入**：`MemoryBankAccess.INSTANCE.getLoaded()` 必须有 bank；
+   未加载时扫描会提示先打开一次 ChestTracker 界面。`addMemory` 对同坐标是覆盖语义。
+5. **空容器**：当前仍写入空 Memory（ChestTracker 可能自动清理）；后续按实际行为调整。
 
-- 使用 Fabric `WorldRenderEvents`（`fabric-rendering-v1`）。
-- 在实体/半透明之后取 `MatrixStack`，按相机位置平移，用 `RenderLayer.getLines()` 的
-  `VertexConsumer` 画 12 条边；不引入任何投影/原理图渲染库。
-- 颜色、持续时间、最大数量与旧版一致（金色、30 秒、最多 512 个）。
+## 与 Litematica 的关系
 
-### 容器界面格子高亮
+本模组不再引用 Litematica。但 Litematica 也会占用 `servux:litematics` 的 Fabric payload 类型；
+两者同装时 payload 类型会被后注册者覆盖。0.1.0 的本地测试客户端同时装有 Litematica，
+扫描功能正常，但**尚未做共存检测/转发**，可能影响 Litematica 自身的实体同步预览；
+这是 0.1.1 的待办（检测到 Litematica 时提示关闭其实体同步）。
 
-- Mixin：`@Mixin(HandledScreen.class)` 注入 `render(...)` 的 `TAIL`。
-  原因：`HandledScreen.render` 先调用 `super.render`（Fabric `ScreenEvents.afterRender`
-  在这个位置触发），之后才画容器背景/物品；在 afterRender 画会被盖住。
-- 匹配规则（全部基于当前界面的 `ScreenHandler.slots`）：
-  - 槽位物品 id == 目标：金色描边；
-  - 槽位物品是潜影盒/收纳袋且其组件内（递归 ≤4 层）含目标：紫色描边；
-  - 在容器标题上方画一行“目标: 名称（内含）”，仅在命中时出现。
+## 存储
 
-## 索引模型
-
-```json
-{
-  "version": 1,
-  "dimension": "minecraft:overworld",
-  "updatedAt": 0,
-  "containers": {
-    "x,y,z": {
-      "dimension": "minecraft:overworld",
-      "x": 0, "y": 0, "z": 0,
-      "blockId": "minecraft:chest",
-      "items": { "minecraft:stone": 64 },
-      "slots": [ { "slot": 0, "itemId": "minecraft:stone", "count": 64 } ],
-      "nestedSlots": { "5": [ { "slot": 0, "itemId": "minecraft:diamond", "count": 3 } ] },
-      "updatedAt": 0
-    }
-  }
-}
-```
-
-- `items`：聚合数量（含嵌套），用于搜索与统计；
-- `slots`：外层容器真实槽位（GUI 精确预览）；
-- `nestedSlots`：外层槽位 → 潜影盒/收纳袋内部槽位（GUI 展开预览、内含命中判断的数据来源）。
+- ChestTracker 记忆库：`<gameDir>/chesttracker/<multiplayer|singleplayer>/<server>.nbt`
+  （写入后需 `/fk save` 或正常退出以落盘）。
+- 本模组配置：`config/fk-chest-checker.json`（半径、超时）。
+- 不再有自研容器索引 JSON。
