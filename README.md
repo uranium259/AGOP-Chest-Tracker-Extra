@@ -47,5 +47,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 
 ## 状态
 
-- `0.1.0`：进行中。仓库骨架与施工图已提交；协议/解析/写入/测试按
-  [implementation-plan](docs/implementation-plan.md) 第 5 节推进。
+- `0.1.0`：**本地服务器端到端验证通过**（2026-12-03）：
+  - 直连 Servux 握手 `protocolVersion=1`；
+  - 25 区块扫描，解析 5 个容器（含含潜影盒的箱子）；
+  - 5 条 Memory 写入 ChestTracker，`/fk save` 后记忆库 NBT 中可检出
+    `netherite_block` / `smooth_stone` / `shulker_box` / `minecraft:overworld`；
+  - 无头协议机器人（Python）与隐藏窗口自测仍在补充，见
+    [implementation-plan](docs/implementation-plan.md) 第 4/5 节。

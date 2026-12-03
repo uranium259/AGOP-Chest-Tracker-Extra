@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "fkchestchecker",
+  "version": "0.1.0",
+  "name": "FK Chest Checker",
+  "description": "直连 Servux 扫描容器，并把内容写入 ChestTracker 记忆库（不打开容器也能搜索）。",
+  "authors": [
+    "uranium259"
+  ],
+  "contact": {
+    "homepage": "https://github.com/uranium259/fk-chest-checker"
+  },
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "world.agop.chestchecker.ContainerIndexMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "chesttracker": ">=2.6.0"
+  }
+}
