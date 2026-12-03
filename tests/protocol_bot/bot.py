@@ -97,7 +97,8 @@ PLAY_SB_PONG = 0x27
 
 # ---------------------------------------------------------------------------
 # Servux packet types (fi.dy.masa.servux.network.packet.ServuxLitematicaPacket)
-# Verified against servux-fabric-1.21-0.3.17.jar enum ordinals.
+# Verified against servux-fabric-1.21-0.3.17.jar: the numeric wire values are
+# not the enum ordinals, e.g. S2C split data is 11 and START is 10.
 # ---------------------------------------------------------------------------
 SERVUX_CHANNEL = "servux:litematics"
 REGISTER_CHANNEL = "minecraft:register"
@@ -108,8 +109,10 @@ SVX_C2S_ENTITY_REQUEST = 4
 SVX_S2C_BLOCK_NBT_RESPONSE_SIMPLE = 5
 SVX_S2C_ENTITY_NBT_RESPONSE_SIMPLE = 6
 SVX_C2S_BULK_ENTITY_NBT_REQUEST = 7
-SVX_S2C_NBT_RESPONSE_START = 8
-SVX_S2C_NBT_RESPONSE_DATA = 9
+SVX_S2C_NBT_RESPONSE_START = 10
+SVX_S2C_NBT_RESPONSE_DATA = 11
+SVX_C2S_NBT_RESPONSE_START = 12
+SVX_C2S_NBT_RESPONSE_DATA = 13
 
 T0 = time.monotonic()
 

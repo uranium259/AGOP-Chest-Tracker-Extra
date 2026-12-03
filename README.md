@@ -52,5 +52,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
   - 25 区块扫描，解析 5 个容器（含含潜影盒的箱子）；
   - 5 条 Memory 写入 ChestTracker，`/fk save` 后记忆库 NBT 中可检出
     `netherite_block` / `smooth_stone` / `shulker_box` / `minecraft:overworld`；
-  - 无头协议机器人（Python）与隐藏窗口自测仍在补充，见
-    [implementation-plan](docs/implementation-plan.md) 第 4/5 节。
+  - 无头协议机器人：13/13 断言 PASS（`tests/protocol_bot/report.json`）；
+  - 隐藏窗口客户端自测：PASS（`tests/client_selftest/run.ps1`，窗口移到屏幕外）。
+- 待办：容器界面内“目标物品格高亮”（0.2，需读取 ChestTracker 当前搜索目标）、
+  更完整的失败路径断言、Modrinth 发布准备。

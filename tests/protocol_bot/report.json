@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-03T04:56:42.096283+00:00",
-  "ok": false,
+  "generated_at": "2026-12-03T05:01:29.804960+00:00",
+  "ok": true,
   "error": null,
   "bot": {
-    "username": "fkbottest0002",
-    "offline_uuid": "86ef9952-003a-3b1b-bb96-da9ce7266698",
+    "username": "fkbottest777",
+    "offline_uuid": "e4849c10-d5b5-3a7d-85e2-615c61a706bc",
     "protocol_version": 767
   },
   "server": {
@@ -14,16 +14,16 @@
   "login": {
     "compression_threshold": 256,
     "login_success": {
-      "uuid": "86ef9952-003a-3b1b-bb96-da9ce7266698",
-      "username": "fkbottest0002",
+      "uuid": "e4849c10-d5b5-3a7d-85e2-615c61a706bc",
+      "username": "fkbottest777",
       "properties": [],
       "strict_error_handling": true
     },
     "join_seen": true,
     "player_position": [
-      -9.5,
+      0.5,
       -60.0,
-      -0.5,
+      3.5,
       0.0,
       0.0
     ]
@@ -38,9 +38,13 @@
     },
     "metadata_payload_bytes": 102,
     "metadata_hex_prefix": "010a0800046e616d65000e6c6974656d617469635f64617461080002696400117365727675783a6c6974656d6174696373080006736572767578001b7365727675782d6661627269632d312e32312e312d302e332e313703000776657273696f",
-    "transaction_ids": [],
-    "bulk_split_packets": 0,
-    "bulk_retries": 14
+    "transaction_ids": [
+      -1,
+      -1
+    ],
+    "bulk_split_packets": 2,
+    "bulk_retries": 0,
+    "channel_registered": true
   },
   "chunks_requested": [
     {
@@ -52,47 +56,209 @@
       "chunkZ": 0
     }
   ],
-  "chunk_replies": [],
-  "server_messages": [
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, -1]§r, [TE: §a0§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, 0]§r, [TE: §a3§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, -1]§r, [TE: §a0§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, 0]§r, [TE: §a3§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, -1]§r, [TE: §a0§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, 0]§r, [TE: §a3§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, -1]§r, [TE: §a0§r, E: §a0§r] delivered in §b0 §fms.",
+  "chunk_replies": [
     {
-      "with": [
-        {
-          "hoverEvent": {
-            "contents": {
-              "name": "uranium_hydrogen",
-              "id": [
-                -1621089092,
-                -814795916,
-                -1263574912,
-                26790590
-              ],
-              "type": "minecraft:player"
-            },
-            "action": "show_entity"
-          },
-          "clickEvent": {
-            "action": "suggest_command",
-            "value": "/tell uranium_hydrogen "
-          },
-          "insertion": "uranium_hydrogen",
-          "text": "uranium_hydrogen"
-        }
-      ],
-      "color": "yellow",
-      "translate": "multiplayer.player.joined"
+      "chunkX": 0,
+      "chunkZ": 0,
+      "tile_entities": 3,
+      "entities": 0,
+      "tile_entity_ids": [
+        "minecraft:chest",
+        "minecraft:chest",
+        "minecraft:shulker_box"
+      ]
     },
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, 0]§r, [TE: §a3§r, E: §a0§r] delivered in §b0 §fms.",
-    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, -1]§r, [TE: §a0§r, E: §a0§r] delivered in §b2 §fms."
+    {
+      "chunkX": -1,
+      "chunkZ": 0,
+      "tile_entities": 2,
+      "entities": 1,
+      "tile_entity_ids": [
+        "minecraft:shulker_box",
+        "minecraft:chest"
+      ]
+    }
+  ],
+  "server_messages": [
+    "Servux: Bulk NBT Data from world §dminecraft:overworld§r for chunk §e[0, 0]§r, [TE: §a3§r, E: §a0§r] delivered in §b0 §fms."
   ],
   "loaded_chunks_seen": 9,
-  "containers": [],
+  "containers": [
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "pos": [
+        -4,
+        -60,
+        11
+      ],
+      "id": "minecraft:shulker_box",
+      "items": [
+        {
+          "slot": 0,
+          "id": "minecraft:netherite_block",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "pos": [
+        -2,
+        -60,
+        12
+      ],
+      "id": "minecraft:chest",
+      "items": [
+        {
+          "slot": 0,
+          "id": "minecraft:netherite_block",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        -60,
+        11
+      ],
+      "id": "minecraft:chest",
+      "items": [
+        {
+          "slot": 0,
+          "id": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "slot": 5,
+          "id": "minecraft:shulker_box",
+          "count": 1,
+          "components": {
+            "minecraft:container": [
+              {
+                "slot": 0,
+                "item": {
+                  "count": 5,
+                  "id": "minecraft:netherite_block"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "slot": 6,
+          "id": "minecraft:shulker_box",
+          "count": 1,
+          "components": {
+            "minecraft:container": [
+              {
+                "slot": 0,
+                "item": {
+                  "count": 64,
+                  "id": "minecraft:smooth_stone"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "slot": 7,
+          "id": "minecraft:shulker_box",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        -60,
+        12
+      ],
+      "id": "minecraft:chest",
+      "items": [
+        {
+          "slot": 0,
+          "id": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "slot": 5,
+          "id": "minecraft:shulker_box",
+          "count": 1,
+          "components": {
+            "minecraft:container": [
+              {
+                "slot": 0,
+                "item": {
+                  "count": 5,
+                  "id": "minecraft:netherite_block"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "slot": 6,
+          "id": "minecraft:shulker_box",
+          "count": 1,
+          "components": {
+            "minecraft:container": [
+              {
+                "slot": 0,
+                "item": {
+                  "count": 64,
+                  "id": "minecraft:smooth_stone"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "slot": 7,
+          "id": "minecraft:shulker_box",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "pos": [
+        2,
+        -60,
+        12
+      ],
+      "id": "minecraft:shulker_box",
+      "items": [
+        {
+          "slot": 0,
+          "id": "minecraft:netherite_block",
+          "count": 5
+        },
+        {
+          "slot": 1,
+          "id": "minecraft:diamond",
+          "count": 7
+        }
+      ]
+    }
+  ],
   "assertions": [
     {
       "name": "metadata_received",
@@ -123,75 +289,192 @@
     },
     {
       "name": "chunk_reply_0_0",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "tile_entities": null
+        "tile_entities": 3
       }
     },
     {
       "name": "chunk_reply_-1_0",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "tile_entities": null
+        "tile_entities": 2
       }
     },
     {
       "name": "chest_0_-60_11_present",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "block_entity": null
+        "block_entity": {
+          "x": 0,
+          "y": -60,
+          "Items": [
+            {
+              "count": 3,
+              "Slot": 0,
+              "id": "minecraft:diamond"
+            },
+            {
+              "count": 1,
+              "Slot": 5,
+              "components": {
+                "minecraft:container": [
+                  {
+                    "item": {
+                      "count": 5,
+                      "id": "minecraft:netherite_block"
+                    },
+                    "slot": 0
+                  }
+                ]
+              },
+              "id": "minecraft:shulker_box"
+            },
+            {
+              "count": 1,
+              "Slot": 6,
+              "components": {
+                "minecraft:container": [
+                  {
+                    "item": {
+                      "count": 64,
+                      "id": "minecraft:smooth_stone"
+                    },
+                    "slot": 0
+                  }
+                ]
+              },
+              "id": "minecraft:shulker_box"
+            },
+            {
+              "count": 1,
+              "Slot": 7,
+              "id": "minecraft:shulker_box"
+            }
+          ],
+          "z": 11,
+          "id": "minecraft:chest"
+        }
       }
     },
     {
       "name": "chest_slot0_diamond_3",
-      "ok": false,
-      "detail": null
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "Slot": 0,
+        "id": "minecraft:diamond"
+      }
     },
     {
       "name": "chest_slot5_shulker_box",
-      "ok": false,
-      "detail": null
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "Slot": 5,
+        "components": {
+          "minecraft:container": [
+            {
+              "item": {
+                "count": 5,
+                "id": "minecraft:netherite_block"
+              },
+              "slot": 0
+            }
+          ]
+        },
+        "id": "minecraft:shulker_box"
+      }
     },
     {
       "name": "chest_slot5_shulker_has_5_netherite_block",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "container_items": null
+        "container_items": [
+          {
+            "slot": 0,
+            "item": {
+              "count": 5,
+              "id": "minecraft:netherite_block"
+            }
+          }
+        ]
       }
     },
     {
       "name": "shulker_box_2_-60_12_present",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "block_entity": null
+        "block_entity": {
+          "x": 2,
+          "y": -60,
+          "Items": [
+            {
+              "count": 5,
+              "Slot": 0,
+              "id": "minecraft:netherite_block"
+            },
+            {
+              "count": 7,
+              "Slot": 1,
+              "id": "minecraft:diamond"
+            }
+          ],
+          "z": 12,
+          "id": "minecraft:shulker_box"
+        }
       }
     },
     {
       "name": "shulker_box_has_5_netherite_and_7_diamond",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "slot0": null,
-        "slot1": null
+        "slot0": {
+          "count": 5,
+          "Slot": 0,
+          "id": "minecraft:netherite_block"
+        },
+        "slot1": {
+          "count": 7,
+          "Slot": 1,
+          "id": "minecraft:diamond"
+        }
       }
     },
     {
       "name": "chest_-2_-60_12_present",
-      "ok": false,
+      "ok": true,
       "detail": {
-        "block_entity": null
+        "block_entity": {
+          "x": -2,
+          "y": -60,
+          "Items": [
+            {
+              "count": 8,
+              "Slot": 0,
+              "id": "minecraft:netherite_block"
+            }
+          ],
+          "z": 12,
+          "id": "minecraft:chest"
+        }
       }
     },
     {
       "name": "chest_-2_-60_12_has_8_netherite_block",
-      "ok": false,
-      "detail": null
+      "ok": true,
+      "detail": {
+        "count": 8,
+        "Slot": 0,
+        "id": "minecraft:netherite_block"
+      }
     }
   ],
   "stats": {
-    "packets_sent": 41,
-    "packets_received": 172,
-    "bytes_sent": 2532,
-    "bytes_received": 57552,
+    "packets_sent": 12,
+    "packets_received": 66,
+    "bytes_sent": 308,
+    "bytes_received": 52803,
     "config_packet_counts": {
       "0x01": 2,
       "0x03": 1,
@@ -202,40 +485,33 @@
       "0x0E": 1
     },
     "play_packet_counts": {
-      "0x00": 4,
-      "0x01": 2,
       "0x0B": 1,
       "0x0C": 1,
       "0x0D": 1,
       "0x11": 1,
       "0x13": 1,
-      "0x19": 7,
+      "0x19": 9,
       "0x1F": 1,
       "0x22": 1,
       "0x25": 1,
-      "0x26": 2,
       "0x27": 9,
       "0x2B": 1,
-      "0x2E": 12,
       "0x38": 1,
-      "0x3E": 4,
+      "0x3E": 2,
       "0x40": 1,
       "0x41": 2,
-      "0x48": 14,
       "0x4B": 1,
       "0x53": 1,
       "0x54": 1,
       "0x56": 1,
-      "0x58": 4,
+      "0x58": 1,
       "0x5C": 1,
       "0x5D": 1,
-      "0x64": 32,
-      "0x6C": 31,
-      "0x70": 3,
+      "0x64": 1,
+      "0x6C": 1,
       "0x71": 1,
       "0x72": 1,
       "0x74": 1,
-      "0x75": 5,
       "0x77": 1
     }
   }
