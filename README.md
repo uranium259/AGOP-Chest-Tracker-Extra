@@ -12,7 +12,7 @@ Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描�
 两者会争抢同一个 `servux:litematics` payload 类型，导致客户端收到
 `Unknown custom packet payload: servux:litematics`，扫描结果为 0 个容器。
 
-失败现象、已尝试方案、根因分析和给朋友排查的问题清单见
+失败现象、已尝试方案、根因分析的问题清单见
 **[docs/LITEMATICA-INCOMPATIBILITY.md](docs/LITEMATICA-INCOMPATIBILITY.md)**。
 
 ## 架构红线
