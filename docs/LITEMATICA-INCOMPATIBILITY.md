@@ -1,6 +1,6 @@
 # 与 Litematica 投影不兼容：现象、排查与待解决问题（0.2.0）
 
-> 本文写给帮忙排查的朋友，也作为 0.2.0 的正式限制说明。
+> 本文作为 0.2.0 的正式限制说明。
 > 结论先行：**0.2.0 不与 Litematica 共存**。装 Litematica 时请先移除它，否则本模组收不到
 > Servux 的容器数据（日志会刷 `Unknown custom packet payload: servux:litematics`）。
 > 不装 Litematica 时，0.2.0 的扫描/双箱合并/失效清理/自动扫描全部正常。
