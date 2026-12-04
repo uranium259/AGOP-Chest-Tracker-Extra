@@ -47,8 +47,10 @@ public final class ModMetadataCheck {
         Path projectRoot = Paths.get(args.length > 0 ? args[0] : ".").toAbsolutePath().normalize();
         Path jar = args.length > 1 ? Paths.get(args[1]).toAbsolutePath().normalize()
                 : projectRoot.resolve("build").resolve("agop-container-index-0.1.0.jar");
-        Path instanceDir = projectRoot.getParent() != null ? projectRoot.getParent() : projectRoot;
-        Path modsDir = instanceDir.resolve("mods");
+        Path instanceDir = args.length > 4 ? Paths.get(args[4]).toAbsolutePath().normalize()
+                : (projectRoot.getParent() != null ? projectRoot.getParent() : projectRoot);
+        Path modsDir = args.length > 3 ? Paths.get(args[3]).toAbsolutePath().normalize()
+                : instanceDir.resolve("mods");
         String loaderVersion = args.length > 2 ? args[2] : "0.20.1";
 
         System.out.println("[modmeta] project = " + projectRoot);
@@ -143,7 +145,10 @@ public final class ModMetadataCheck {
     private static String detectExpectedVersion(Path jar) {
         // 从构建产物文件名推断期望版本：agop-container-index-<version>.jar
         String fileName = jar.getFileName() == null ? "" : jar.getFileName().toString();
-        String prefix = "agop-container-index-";
+        String prefix = "agop-chest-tracker-extra-";
+        if (!fileName.startsWith(prefix)) {
+            prefix = "fk-chest-checker-";
+        }
         if (fileName.startsWith(prefix) && fileName.endsWith(".jar")) {
             String version = fileName.substring(prefix.length(), fileName.length() - ".jar".length());
             if (!version.isEmpty()) {

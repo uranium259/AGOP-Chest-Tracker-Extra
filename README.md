@@ -1,10 +1,19 @@
-# FK Chest Checker (0.1.0)
+# AGOP-Chest-Tracker-Extra (0.2.0)
 
 Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描附近容器，把结果写入
 [ChestTracker](https://github.com/JackFred2/ChestTracker) 的记忆库（MemoryBank）。
 
 > **定位**：ChestTracker 的数据源插件，不重复实现索引/搜索界面/世界高亮。
 > 服务器上不需要打开容器，本模组就能把容器内容变成 ChestTracker 可搜索、可高亮的记录。
+
+## ⚠️ 0.2.0 明确不兼容 Litematica
+
+**装 Litematica 的客户端请先移除 Litematica，或不要使用本模组。**
+两者会争抢同一个 `servux:litematics` payload 类型，导致客户端收到
+`Unknown custom packet payload: servux:litematics`，扫描结果为 0 个容器。
+
+失败现象、已尝试方案、根因分析和给朋友排查的问题清单见
+**[docs/LITEMATICA-INCOMPATIBILITY.md](docs/LITEMATICA-INCOMPATIBILITY.md)**。
 
 ## 架构红线
 
@@ -13,14 +22,30 @@ Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描�
 - 搜索、列表、世界描边、潜影盒预览全部由 ChestTracker 提供（LGPL-3.0，运行时依赖）。
 - 本仓库只维护：Servux 协议客户端、NBT→ItemStack、扫描会话、ChestTracker 写入桥、命令与无头测试。
 
-## 功能（目标）
+## 功能
 
-- **F7 / `/fk scan`**：按区块请求 Servux 方块实体 NBT（半径默认 32）。
+- **F7 / `/cte scan`**：按区块请求 Servux 方块实体 NBT（半径默认 32）。
 - **解析槽位**：箱子/潜影盒/木桶等容器的 `Items`，保留潜影盒的 `minecraft:container` 组件。
 - **写入 ChestTracker**：每个容器生成一条 Memory，`MemoryBank.addMemory(维度, 坐标, memory)`；
   之后在 ChestTracker 里搜索、看高亮、看内容都与手动记录一致。
-- **`/fk debug`**：直连握手、区块请求、写入统计。
-- 不再提供自研 F9 界面 / 世界描边（0.2 再评估“容器界面内目标格子高亮”）。
+- **双箱合并**：`type=left/right` 且相邻、朝向互补的两个箱子合并为一条 Memory，
+  避免同一容器被记录两次。
+- **失效清理**：扫描干净回包时，客户端已确认方块不再是同类容器则删除旧 Memory
+  （修复 ChestTracker 被挖掉的容器仍能搜到的问题）。
+- **自动扫描**：进服且 ChestTracker 记忆库加载后，每个维度自动扫描一次。
+- **`/cte debug`**：直连握手、区块请求、写入统计。
+- 不提供自研 F9 界面 / 世界描边；容器界面内的目标格高亮留给后续版本。
+
+## 命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `/cte` | 显示帮助 |
+| `/cte scan` | 扫描附近容器并写入 ChestTracker（等同于 F7） |
+| `/cte debug` | 握手/扫描/写入诊断 |
+| `/cte save` | 保存并卸载 ChestTracker 记忆库（测试用） |
+
+配置：`config/cte-chest-checker.json`（模组 id 未变，保持升级兼容）。
 
 ## 构建（离线，无 Gradle）
 
@@ -28,7 +53,12 @@ Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描�
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 ```
 
-产物：`build/fk-chest-checker-0.1.0.jar`；需要客户端已安装 ChestTracker ≥ 2.6.0。
+首次构建不加 `-SkipRemap` 会花 3–5 分钟把 MC jar 重映射为 intermediary；之后可复用
+`build/mc-intermediary`。产物：`build/agop-chest-tracker-extra-0.2.0.jar`。
+需要客户端已安装 ChestTracker ≥ 2.6.0、Fabric API。
+
+`build.ps1` 会跑 `tools/VerifyJar`（静态链接校验）和 `tools/ModMetadataCheck`
+（用 Fabric Loader 自己的解析器校验 `fabric.mod.json`/依赖，离线）。
 
 ## 无头测试
 
@@ -40,19 +70,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 
 ## 文档
 
-- [全套实现路径](docs/implementation-plan.md)（施工图 / 验收口径）
+- [Litematica 不兼容说明（0.2.0 重点）](docs/LITEMATICA-INCOMPATIBILITY.md)
+- [全套实现路径](docs/implementation-plan.md)（历史施工图，命令已改为 `/cte`）
 - [架构](docs/architecture.md)
 - [Servux 协议](docs/servux-protocol.md)
 - [无头测试](docs/headless-testing.md)
 
 ## 状态
 
-- `0.1.0`：**本地服务器端到端验证通过**（2026-12-03）：
-  - 直连 Servux 握手 `protocolVersion=1`；
-  - 25 区块扫描，解析 5 个容器（含含潜影盒的箱子）；
-  - 5 条 Memory 写入 ChestTracker，`/fk save` 后记忆库 NBT 中可检出
-    `netherite_block` / `smooth_stone` / `shulker_box` / `minecraft:overworld`；
-  - 无头协议机器人：13/13 断言 PASS（`tests/protocol_bot/report.json`）；
-  - 隐藏窗口客户端自测：PASS（`tests/client_selftest/run.ps1`，窗口移到屏幕外）。
-- 待办：容器界面内“目标物品格高亮”（0.2，需读取 ChestTracker 当前搜索目标）、
-  更完整的失败路径断言、Modrinth 发布准备。
+- `0.2.0`：在 0.1.1 验证过的扫描/双箱/清理/自动扫描之上，**移除 Litematica 共存代码**，
+  改名为 AGOP-Chest-Tracker-Extra，命令统一为 `/cte`。构建、VerifyJar、ModMetadataCheck 通过。
+- `0.1.1`（未单独发布）：双箱合并、失效清理、自动扫描已在本地服务器验证：
+  - `容器 8（双箱合并 1），写入 7`；
+  - 删除方块后 `容器 7，写入 6，清理失效 1`；
+  - 进服自动扫描先于手动命令执行。
+- `0.1.0`：首个可用版本，直连 Servux 握手 `protocolVersion=1`，25 区块扫描 5 个容器，
+  写入 5 条 Memory；协议机器人 13/13 PASS。
+- 已知限制：Litematica 共存（0.2.0 明确不支持，见上）；容器界面内目标物品格高亮未实现。

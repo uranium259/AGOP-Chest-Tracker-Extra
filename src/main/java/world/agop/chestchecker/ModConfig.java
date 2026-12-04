@@ -12,13 +12,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * 模组配置（JSON）：{@code config/agop-container-index/config.json}。
- *
- * <p>MVP 阶段目前只有扫描半径/超时；范围可调是后续迭代点。</p>
+ * 模组配置（JSON）：{@code config/fk-chest-checker/config.json}。
  */
 public final class ModConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final String DIR_NAME = "agop-container-index";
+    private static final String DIR_NAME = "fk-chest-checker";
     private static final String FILE_NAME = "config.json";
 
     /** 扫描半径（格），默认 32。 */
@@ -27,8 +25,8 @@ public final class ModConfig {
     /** 等待单个区块数据返回的超时秒数。 */
     public int timeoutSeconds = 20;
 
-    /** 是否一次批量发出所有区块请求（服务器权限宽松时推荐 true）。 */
-    public boolean batch = true;
+    /** 进服/换维度后，等 ChestTracker 记忆库加载完成是否自动扫描一次。 */
+    public boolean autoScan = true;
 
     public static Path baseDir() {
         return FabricLoader.getInstance().getConfigDir().resolve(DIR_NAME);
@@ -44,7 +42,7 @@ public final class ModConfig {
                     config = loaded;
                 }
             } catch (Exception e) {
-                System.err.println("[agopcontainerindex] 读取配置失败，使用默认值: " + e);
+                System.err.println("[fkchestchecker] 读取配置失败，使用默认值: " + e);
             }
         }
         config.radius = config.clampedRadius();
@@ -61,7 +59,7 @@ public final class ModConfig {
                 GSON.toJson(this, writer);
             }
         } catch (IOException e) {
-            System.err.println("[agopcontainerindex] 保存配置失败: " + e);
+            System.err.println("[fkchestchecker] 保存配置失败: " + e);
         }
     }
 

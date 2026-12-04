@@ -19,8 +19,8 @@
 
 ```
 world.agop.chestchecker
-  ContainerIndexMod     客户端入口：F7 键位、tick、/fk 命令注册
-  ModConfig             半径/超时配置（config/fk-chest-checker.json）
+  ChestTrackerExtraMod     客户端入口：F7 键位、tick、/cte 命令注册
+  ModConfig             半径/超时配置（config/cte-chest-checker.json）
   mc/McApi              intermediary 包装：MinecraftClient、聊天、玩家坐标、键位、命令
   network/
     ServuxPayload       CustomPayload（servux:litematics，原始字节）
@@ -28,14 +28,14 @@ world.agop.chestchecker
   nbt/ContainerNbt      方块实体 NBT → List<SlotItem> → List<ItemStack>
   chesttracker/
     ChestTrackerBridge  MemoryBank 获取、MemoryBuilder、addMemory
-  scan/ScanManager      扫描会话：区块范围、超时、统计、`/fk debug`
-  command/FkCommand     /fk scan|debug|save
+  scan/ScanManager      扫描会话：区块范围、超时、统计、`/cte debug`
+  command/CteCommand     /cte scan|debug|save
 ```
 
 ## 数据流
 
 ```
-F7 / /fk scan
+F7 / /cte scan
   → ScanManager 计算半径内区块
   → ServuxClient.requestChunkData(chunk, -64, 320)
        payload: varint 7 + long chunkPos + NBT {Task:"BulkEntityRequest",minY,maxY}
@@ -71,6 +71,6 @@ F7 / /fk scan
 ## 存储
 
 - ChestTracker 记忆库：`<gameDir>/chesttracker/<multiplayer|singleplayer>/<server>.nbt`
-  （写入后需 `/fk save` 或正常退出以落盘）。
-- 本模组配置：`config/fk-chest-checker.json`（半径、超时）。
+  （写入后需 `/cte save` 或正常退出以落盘）。
+- 本模组配置：`config/cte-chest-checker.json`（半径、超时）。
 - 不再有自研容器索引 JSON。

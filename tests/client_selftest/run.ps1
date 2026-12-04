@@ -1,10 +1,10 @@
-# FK Chest Checker - hidden-window client self-test (0.1.0)
+# AGOP-Chest-Tracker-Extra - hidden-window client self-test (0.1.0)
 #
 # 用法（本地服务器需已启动，或在 -StartServer 下自动启动）：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1
 #
 # 流程：关闭旧测试客户端 -> 启动隔离客户端 -> 窗口移到屏幕外 -> 等待进服
-#       -> 发送 /fk scan -> 发送 /fk save -> 校验 ChestTracker 记忆库 NBT。
+#       -> 发送 /cte scan -> 发送 /cte save -> 校验 ChestTracker 记忆库 NBT。
 # 不抢占前台、不使用真实鼠标键盘；窗口创建后立即移到屏幕外。
 
 param(
@@ -105,19 +105,19 @@ while ((Get-Date) -lt $deadline -and -not $joined) {
 if (-not $joined) { Write-Host 'client did not join the local server' -ForegroundColor Red; exit 4 }
 
 # 5. 扫描
-Write-Step 'send /fk scan'
-Send-Cmd $hwnd '/fk scan'
+Write-Step 'send /cte scan'
+Send-Cmd $hwnd '/cte scan'
 Start-Sleep -Seconds 10
 $log = Join-Path $ClientDir 'logs\latest.log'
 $text = Log-Text $log
 if ($text -notmatch '\[FK\]' -or $text -notmatch 'ChestTracker') {
-    Write-Host 'expected [FK] log lines not found' -ForegroundColor Red
+    Write-Host 'expected [CTE] log lines not found' -ForegroundColor Red
     exit 5
 }
 
 # 6. 保存记忆库
-Write-Step 'send /fk save'
-Send-Cmd $hwnd '/fk save'
+Write-Step 'send /cte save'
+Send-Cmd $hwnd '/cte save'
 Start-Sleep -Seconds 3
 
 # 7. 校验 ChestTracker NBT（物品 id 均为 ASCII，无需解析中文）

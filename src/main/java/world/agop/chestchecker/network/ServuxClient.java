@@ -23,21 +23,26 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.class_1923;
 import net.minecraft.class_2487;
 import net.minecraft.class_2499;
+import net.minecraft.class_2505;
 import net.minecraft.class_2520;
 import net.minecraft.class_2540;
-import net.minecraft.class_2505;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import world.agop.chestchecker.mc.McApi;
+
 /**
- * 直连 Servux 协议客户端（0.1 起唯一数据通道，不依赖 Litematica / malilib）。
+ * 直连 Servux 协议客户端（0.1 起的唯一数据通道）。
+ *
+ * <p>0.2.0 明确不做 Litematica 共存：只注册本模组自己的 payload 类型。
+ * 与 Litematica 同时安装时的失败原因见 docs/LITEMATICA-INCOMPATIBILITY.md。</p>
  *
  * <p>协议：{@code servux:litematics}，body 第一个 varint 是包类型。</p>
  */
 public final class ServuxClient {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("chest-checker");
+    private static final Logger LOGGER = LoggerFactory.getLogger("chest-tracker-extra");
 
     private static final int PROTOCOL_VERSION = 1;
 
@@ -53,7 +58,8 @@ public final class ServuxClient {
     /** 最大单次重组大小，避免异常服务端数据把内存打爆。 */
     private static final int MAX_REASSEMBLED = 64 * 1024 * 1024;
 
-    private static final Pattern CHUNK_POS_PATTERN = Pattern.compile("\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]");
+    private static final Pattern CHUNK_POS_PATTERN =
+            Pattern.compile("\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]");
 
     /** 某个区块收到方块实体数据时的回调（主线程）。 */
     public interface ChunkDataListener {
@@ -88,20 +94,14 @@ public final class ServuxClient {
             return;
         }
         initialized = true;
+
         try {
             PayloadTypeRegistry.playS2C().register(ServuxPayload.ID, ServuxPayload.CODEC);
             PayloadTypeRegistry.playC2S().register(ServuxPayload.ID, ServuxPayload.CODEC);
-            receiverRegistered = ClientPlayNetworking.registerGlobalReceiver(ServuxPayload.ID,
-                    (payload, context) -> {
-                        try {
-                            handlePayload(payload.data());
-                        } catch (Throwable t) {
-                            LOGGER.error("[FK] Servux payload 处理异常", t);
-                        }
-                    });
         } catch (Throwable t) {
-            LOGGER.error("[FK] 注册 Servux payload 失败", t);
+            LOGGER.error("[CTE] 注册 Servux payload 类型失败", t);
         }
+        ensureReceiver();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             resetState();
@@ -109,14 +109,20 @@ public final class ServuxClient {
             servuxVersion = "";
             metadataAttempts = 0;
             metadataLastAttemptAt = 0L;
+            ensureReceiver();
             sendMetadata();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetState());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            receiverRegistered = false;
+            resetState();
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!McApi.inWorld()) {
+                return;
+            }
             if (!receiverRegistered) {
-                receiverRegistered = ClientPlayNetworking.registerGlobalReceiver(ServuxPayload.ID,
-                        (payload, context) -> handlePayload(payload.data()));
+                ensureReceiver();
             }
             if (available || metadataAttempts >= METADATA_MAX_ATTEMPTS) {
                 return;
@@ -133,7 +139,29 @@ public final class ServuxClient {
             }
         });
 
-        LOGGER.info("[FK] ServuxClient 已初始化：channel=servux:litematics（直连，无投影依赖）");
+        LOGGER.info("[CTE] ServuxClient 已初始化：channel=servux:litematics（直连，自有 payload 类型）");
+    }
+
+    private static void ensureReceiver() {
+        try {
+            if (receiverRegistered()) {
+                receiverRegistered = true;
+                return;
+            }
+            receiverRegistered = ClientPlayNetworking.registerGlobalReceiver(ServuxPayload.ID,
+                    (payload, context) -> {
+                        try {
+                            handlePayload(payload.data());
+                        } catch (Throwable t) {
+                            LOGGER.error("[CTE] Servux payload 处理异常", t);
+                        }
+                    });
+        } catch (Throwable t) {
+            // 标题界面/未进服时可能不允许注册，下一次 tick 或进服后再试。
+            // 注意：重复注册会抛异常，但全局 receiver 仍存在，不能据此把状态判死。
+            receiverRegistered = receiverRegistered();
+            LOGGER.debug("[CTE] 暂时无法注册 Servux receiver: {}", t.toString());
+        }
     }
 
     public static void setListener(ChunkDataListener newListener) {
@@ -141,7 +169,7 @@ public final class ServuxClient {
     }
 
     public static boolean isAvailable() {
-        return available && receiverRegistered;
+        return available && receiverRegistered();
     }
 
     public static String servuxVersion() {
@@ -166,6 +194,9 @@ public final class ServuxClient {
 
     /** 主动重新握手（连接后/扫描时调用）。 */
     public static void handshakeNow() {
+        if (!McApi.inWorld()) {
+            return;
+        }
         metadataAttempts = 0;
         metadataLastAttemptAt = 0L;
         sendMetadata();
@@ -177,23 +208,22 @@ public final class ServuxClient {
             return false;
         }
         try {
-            class_2540 buffer = ServuxPayload.newBuffer();
-            buffer.method_10804(C2S_BULK_ENTITY_REQUEST);
-            buffer.writeLong(chunkPos.method_8324());
-
             class_2487 request = new class_2487();
             request.method_10582("Task", "BulkEntityRequest");
             request.method_10569("minY", minY);
             request.method_10569("maxY", maxY);
-            buffer.method_10794(request);
 
+            class_2540 buffer = ServuxPayload.newBuffer();
+            buffer.method_10804(C2S_BULK_ENTITY_REQUEST);
+            buffer.writeLong(chunkPos.method_8324());
+            buffer.method_10794(request);
             if (!send(ServuxPayload.of(buffer))) {
                 return false;
             }
             PENDING.put(chunkKey(chunkPos.field_9181, chunkPos.field_9180), System.currentTimeMillis());
             return true;
         } catch (Throwable t) {
-            LOGGER.error("[FK] 发送区块请求失败: " + chunkPos, t);
+            LOGGER.error("[CTE] 发送区块请求失败: " + chunkPos, t);
             return false;
         }
     }
@@ -202,16 +232,17 @@ public final class ServuxClient {
         metadataLastAttemptAt = System.currentTimeMillis();
         metadataAttempts++;
         try {
+            class_2487 nbt = new class_2487();
+            nbt.method_10582("version", "agop-chest-tracker-extra/0.2.0");
+            nbt.method_10582("name", "AGOP-Chest-Tracker-Extra");
             class_2540 buffer = ServuxPayload.newBuffer();
             buffer.method_10804(C2S_METADATA_REQUEST);
-            class_2487 nbt = new class_2487();
-            nbt.method_10582("version", "fk-chest-checker/0.1");
-            nbt.method_10582("name", "FK Chest Checker");
             buffer.method_10794(nbt);
-            send(ServuxPayload.of(buffer));
-            LOGGER.info("[FK] Servux 元数据请求（第 {} 次）", metadataAttempts);
+            boolean sent = send(ServuxPayload.of(buffer));
+            LOGGER.info("[CTE] Servux 元数据请求（第 {} 次，{}）", metadataAttempts,
+                    sent ? "已发送" : "通道未就绪");
         } catch (Throwable t) {
-            LOGGER.error("[FK] 发送 Servux 元数据请求失败", t);
+            LOGGER.error("[CTE] 发送 Servux 元数据请求失败", t);
         }
     }
 
@@ -223,7 +254,7 @@ public final class ServuxClient {
             ClientPlayNetworking.send(payload);
             return true;
         } catch (Throwable t) {
-            LOGGER.warn("[FK] Servux 发送失败: " + t);
+            LOGGER.warn("[CTE] Servux 发送失败: " + t);
             return false;
         }
     }
@@ -239,16 +270,7 @@ public final class ServuxClient {
         class_2540 buffer = new class_2540(Unpooled.wrappedBuffer(body));
         int type = buffer.method_10816();
         if (type == S2C_METADATA) {
-            class_2487 nbt = buffer.method_10798();
-            int version = nbt.method_10550("version");
-            String versionString = nbt.method_10558("servux");
-            if (version >= PROTOCOL_VERSION) {
-                servuxVersion = versionString == null ? "" : versionString;
-                available = true;
-                LOGGER.info("[FK] Servux 握手成功：protocolVersion={}，服务端={}", version, servuxVersion);
-            } else {
-                LOGGER.warn("[FK] Servux 协议版本不兼容：{}（需要 {}）", version, PROTOCOL_VERSION);
-            }
+            handleMetadataNbt(buffer.method_10798());
             return;
         }
         if (type == S2C_BULK_DATA) {
@@ -260,9 +282,22 @@ public final class ServuxClient {
             byte[] fragment = new byte[buffer.readableBytes()];
             buffer.readBytes(fragment);
             onFragment(fragment);
+        }
+    }
+
+    private static void handleMetadataNbt(class_2487 nbt) {
+        if (nbt == null) {
             return;
         }
-        // 其它包（单个方块实体等）本模组不使用
+        int version = nbt.method_10550("version");
+        String versionString = nbt.method_10558("servux");
+        if (version >= PROTOCOL_VERSION) {
+            servuxVersion = versionString == null ? "" : versionString;
+            available = true;
+            LOGGER.info("[CTE] Servux 握手成功：protocolVersion={}，服务端={}", version, servuxVersion);
+        } else {
+            LOGGER.warn("[CTE] Servux 协议版本不兼容：{}（需要 {}）", version, PROTOCOL_VERSION);
+        }
     }
 
     /** Servux 分片：第一片开头是 varint 总长度，之后是数据；收满后解析。 */
@@ -271,7 +306,7 @@ public final class ServuxClient {
             class_2540 head = new class_2540(Unpooled.wrappedBuffer(fragment));
             int total = head.method_10816();
             if (total < 0 || total > MAX_REASSEMBLED) {
-                LOGGER.warn("[FK] Servux 分片总长度异常: {}", total);
+                LOGGER.warn("[CTE] Servux 分片总长度异常: {}", total);
                 resetSplit();
                 return;
             }
@@ -327,18 +362,17 @@ public final class ServuxClient {
             long key = chunkKey(chunkX, chunkZ);
             Long sentAt = PENDING.remove(key);
             if (sentAt == null) {
-                // 不是本模组请求的回复：忽略
                 return;
             }
             class_1923 chunkPos = new class_1923(chunkX, chunkZ);
-            LOGGER.info("[FK] 收到区块 ({}, {}) 的方块实体数据：{} 个（耗时 {} ms）",
+            LOGGER.info("[CTE] 收到区块 ({}, {}) 的方块实体数据：{} 个（耗时 {} ms）",
                     chunkX, chunkZ, blockEntities.size(), System.currentTimeMillis() - sentAt);
             ChunkDataListener current = listener;
             if (current != null) {
                 current.onChunkData(chunkPos, blockEntities);
             }
         } catch (Throwable t) {
-            LOGGER.error("[FK] 解析 Servux bulk 回复失败", t);
+            LOGGER.error("[CTE] 解析 Servux bulk 回复失败", t);
         }
     }
 
@@ -375,7 +409,7 @@ public final class ServuxClient {
         if (permissionDenied) {
             available = false;
             PENDING.clear();
-            LOGGER.warn("[FK] Servux 拒绝访问（权限不足）：{}", text);
+            LOGGER.warn("[CTE] Servux 拒绝访问（权限不足）：{}", text);
             return;
         }
         boolean chunkError = lower.contains("chunk") || lower.contains("not loaded")

@@ -29,14 +29,14 @@ ChestTracker 提供 **正式插件 API**（`chesttracker` entrypoint）：
 
 ## 2. 目标功能（0.1.0 验收口径）
 
-1. 进服后自动/手动（F7、`/fk scan`）向 Servux 发直连请求，扫描半径内容器；
+1. 进服后自动/手动（F7、`/cte scan`）向 Servux 发直连请求，扫描半径内容器；
 2. 解析方块实体 NBT（含槽位、潜影盒嵌套组件）；
 3. 每个容器生成一条 ChestTracker Memory（物品列表 = 该容器所有非空 ItemStack，含潜能被展开的潜影盒物品本身）；
 4. 写入当前服务器对应的 MemoryBank（与 ChestTracker 手动记录使用同一个 bank，不另建一套）；
 5. ChestTracker 现有 UI 中能搜到、能高亮、能看内容；
 6. 不依赖 Litematica / malilib / 投影；
 7. 无头测试：协议机器人 + 隐藏窗口客户端自测，全部在本地服务器跑通；
-8. 版本 `0.1.0`，Git 历史完整，推送到 `uranium259/fk-chest-checker`。
+8. 版本 `0.1.0`，Git 历史完整，推送到 `uranium259/cte-chest-checker`。
 
 非目标（后续版本）：容器界面内“目标物品格紫色/金色高亮”（需要拿到 ChestTracker 当前搜索目标，属于 0.2 再评估）；跨维度索引；半径图形配置。
 
@@ -49,7 +49,7 @@ ChestTracker 提供 **正式插件 API**（`chesttracker` entrypoint）：
 │  fk-chest-checker                                                       │
 │  ┌──────────────┐   ┌──────────────┐   ┌─────────────────────────────┐  │
 │  │ KeyBinding   │→  │ ScanSession  │→  │ ServuxClient (直连协议)      │  │
-│  │ /fk scan     │   │ 区块遍历/超时 │   │ payload servux:litematics   │  │
+│  │ /cte scan     │   │ 区块遍历/超时 │   │ payload servux:litematics   │  │
 │  └──────────────┘   └──────┬───────┘   └──────────────┬──────────────┘  │
 │                            │ NBT                      │ 字节流           │
 │                     ┌──────▼───────┐                  │                  │
@@ -83,7 +83,7 @@ ChestTracker 提供 **正式插件 API**（`chesttracker` entrypoint）：
 | `scan` | 扫描会话、区块范围、超时、失败区块 | `ScanSession`、`ScanManager` |
 | `nbt` | 方块实体 NBT → 槽位/ItemStack | `ContainerNbt`、`ItemStackFactory` |
 | `chesttracker` | 插件入口、bank 获取、Memory 写入 | `ChestTrackerPluginImpl`、`MemoryWriter` |
-| `command` | `/fk scan`、`/fk debug` | `FkCommand` |
+| `command` | `/cte scan`、`/cte debug` | `CteCommand` |
 | `mc` | intermediary 包装（键位、聊天、玩家坐标） | `McApi` |
 
 **删除**：`gui/SearchScreen`、`index/*`（自研索引）、`render/ContainerHighlight`（自研世界描边）、
@@ -212,7 +212,7 @@ ChestTracker 的 bank 由它自己的 provider 在玩家进入世界时加载（
 | 2 | `ServuxPayload` + `ServuxClient` + `SplitReassembler`（无 GUI） | 协议机器人通过 |
 | 3 | `ContainerNbt` → `List<ItemStack>`（单测 + 机器人 NBT） | 机器人断言 |
 | 4 | `ChestTrackerBridge` 写入 bank（先 1+3 兜底） | 隐藏窗口自测断言 Memory |
-| 5 | `ScanSession`/`/fk scan`/F7/自动扫描 | 自测 + 日志 |
+| 5 | `ScanSession`/`/cte scan`/F7/自动扫描 | 自测 + 日志 |
 | 6 | 删除自研 GUI/索引/描边，依赖收口 | 构建 + 运行无崩溃 |
 | 7 | 文档、README、版本 0.1.0、安装包 | 全量回归 |
 | 8 | 0.2 规划：ChestTracker 目标物品 → 容器内格子高亮 | 另立需求 |
@@ -229,7 +229,7 @@ ChestTracker 的 bank 由它自己的 provider 在玩家进入世界时加载（
 3. **MemoryBank 加载时机**（3.6）：先用“提示 + 补写”兜底，避免依赖 GPS 内部状态。
 4. **Litematica 冲突**（3.7）：显式检测 + 提示，不静默破坏。
 5. **NBT→ItemStack 兼容**：`Items` 里的 `Slot` 字段可能需要剔除；用本地真实数据验证。
-6. **旧索引迁移**：0.1 不迁移旧 JSON；首次扫描重建（可在 `/fk debug` 提示）。
+6. **旧索引迁移**：0.1 不迁移旧 JSON；首次扫描重建（可在 `/cte debug` 提示）。
 
 ---
 

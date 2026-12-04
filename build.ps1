@@ -55,8 +55,8 @@ function Invoke-Checked([string]$exe, [string[]]$arguments) {
 }
 
 $ModId = 'fkchestchecker'
-$ModVersion = '0.1.0'
-$JarName = "fk-chest-checker-$ModVersion.jar"
+$ModVersion = '0.2.0'
+$JarName = "agop-chest-tracker-extra-$ModVersion.jar"
 
 $JAVAC = Join-Path $JdkDir 'bin\javac.exe'
 $JAVA = Join-Path $JdkDir 'bin\java.exe'
@@ -254,7 +254,7 @@ if (-not $SkipVerify -and (Test-Path -LiteralPath $metaSource)) {
         Invoke-Checked $JAVAC @('-J-Duser.language=en', '-encoding', 'UTF-8', '--release', '21', '-proc:none', '-cp', $metaCompileCp, '-d', $metaOut, $metaSource)
     }
     $metaRunCp = (@($metaOut, $LOADER_JAR) + $libJars) -join ';'
-    & $JAVA '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' '-cp' $metaRunCp 'ModMetadataCheck' $root $OUT_JAR
+    & $JAVA '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' '-cp' $metaRunCp 'ModMetadataCheck' $root $OUT_JAR '0.20.1' $MODS_DIR $InstanceDir
     if ($LASTEXITCODE -ne 0) { throw "ModMetadataCheck failed (exit=$LASTEXITCODE)" }
     Write-Host "Fabric Loader metadata check PASS" -ForegroundColor Green
 }
@@ -281,7 +281,10 @@ if ($Install) {
     $target = Join-Path $MODS_DIR $JarName
     # 清理旧版本 jar，避免同一个 mod id 被加载两次。
     # 用 -Path 的通配符路径（-LiteralPath + -Filter 在部分环境下可能枚举不到文件）。
-    Get-ChildItem -Path (Join-Path $MODS_DIR 'fk-chest-checker-*.jar') -File -ErrorAction SilentlyContinue |
+    @(
+        Get-ChildItem -Path (Join-Path $MODS_DIR 'fk-chest-checker-*.jar') -File -ErrorAction SilentlyContinue
+        Get-ChildItem -Path (Join-Path $MODS_DIR 'agop-chest-tracker-extra-*.jar') -File -ErrorAction SilentlyContinue
+    ) |
         Where-Object { $_.FullName -ne $target } |
         ForEach-Object {
             try {
@@ -293,7 +296,10 @@ if ($Install) {
         }
     Copy-Item -LiteralPath $OUT_JAR -Destination $target -Force
     # 安装后强校验：必须只剩当前版本这一个 agop jar。
-    $remaining = @(Get-ChildItem -Path (Join-Path $MODS_DIR 'fk-chest-checker-*.jar') -File -ErrorAction SilentlyContinue)
+    $remaining = @(
+        Get-ChildItem -Path (Join-Path $MODS_DIR 'agop-chest-tracker-extra-*.jar') -File -ErrorAction SilentlyContinue
+        Get-ChildItem -Path (Join-Path $MODS_DIR 'fk-chest-checker-*.jar') -File -ErrorAction SilentlyContinue
+    )
     if ($remaining.Count -ne 1 -or $remaining[0].FullName -ne $target) {
         throw "Install verification failed: expected only $JarName in mods, found: $(($remaining | ForEach-Object { $_.Name }) -join ', ')"
     }
@@ -304,6 +310,6 @@ if ($Install) {
 }
 
 Write-Host ""
-Write-Host "Next: in game press F7 (or /fk scan) to scan containers into ChestTracker."
-Write-Host "Log: $InstanceDir\logs\latest.log (search for chest-checker)"
+Write-Host "Next: in game press F7 (or /cte scan) to scan containers into ChestTracker."
+Write-Host "Log: $InstanceDir\logs\latest.log (search for chest-tracker-extra)"
 

@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.2.0 — 2026-12-04
+
+项目正式更名为 **AGOP-Chest-Tracker-Extra**，并明确放弃与 Litematica 共存。
+
+### Changed
+
+- 模组显示名改为 `AGOP-Chest-Tracker-Extra`；类 id 仍为 `fkchestchecker`，配置路径不变；
+- 命令从 `/fk` 改为 `/cte`（`/cte scan|debug|save`），移除旧 `/fk`；
+- 入口类 `ContainerIndexMod` → `ChestTrackerExtraMod`，命令类 `FkCommand` → `CteCommand`；
+- 日志前缀统一为 `[CTE]`，日志名 `chest-tracker-extra`；
+- jar 名改为 `agop-chest-tracker-extra-0.2.0.jar`；
+- 元数据请求的版本/名称改为 `agop-chest-tracker-extra/0.2.0` / `AGOP-Chest-Tracker-Extra`。
+
+### Removed
+
+- `LitematicaCompat` 及所有 Litematica 共存分支（反射构造 payload、receiver 接管/转发、
+  hybrid codec、`forceOwnPayload` 开关相关逻辑）；
+- 对 Litematica / malilib 的任何引用：0.2.0 只注册本模组自己的 `ServuxPayload`。
+
+### Added
+
+- `docs/LITEMATICA-INCOMPATIBILITY.md`：现象、复现、已尝试方案、根因假设与待排查问题，
+  供外部分析。
+
+### Verified
+
+- `build.ps1 -SkipRemap`：编译通过；
+- `VerifyJar`：14 个类、1430 个引用，ERROR=0 / WARNING=0；
+- 最小客户端（Fabric API + ChestTracker + YACL + Kotlin + 0.2.0）实机：进服自动扫描 25 区块，
+  `容器 7（双箱合并 1），写入 6，失败 0，清理 23`；双箱合并/失效清理/自动扫描通过；
+- `ModMetadataCheck`：PASS=13，FAIL=0（id/version/环境/入口点/依赖全部满足）。
+
+### Known issues
+
+- **不兼容 Litematica**：同装时客户端报 `Unknown custom packet payload: servux:litematics`，
+  扫描 0 容器。原因与排查记录见 `docs/LITEMATICA-INCOMPATIBILITY.md`。
+- 容器界面内目标物品格高亮未实现（延后）。
+
+## 0.1.1 — 未单独发布
+
+- 双箱合并：`type=left/right`、相邻、朝向互补的两个箱子合并为一条 Memory；
+- 失效清理：干净回包、半径内、客户端已加载且方块类型已变的 Memory 删除；
+- 自动扫描：进服、记忆库加载后每维度扫描一次；
+- 本地服务器验证：`容器 8（双箱合并 1），写入 7`；
+  删除方块后 `容器 7，写入 6，清理失效 1`；自动扫描先于手动命令。
+- Litematica 共存尝试失败，未提交发布（详见 0.2.0 文档）。
+
 ## 0.1.0 — 2026-12-03
 
 首个可用版本：以 ChestTracker 为底座的 Servux 数据源插件。
@@ -11,8 +58,8 @@
 - `NBT → ItemStack`：去掉 `Slot` 后用 `ItemStack.fromNbt(world registries)` 解码；
 - 写入 ChestTracker：`MemoryBuilder.create(...).inContainer(...).build()` +
   `MemoryBank.addMemory(维度, 坐标, memory)`；
-- 命令 `F7` / `/fk scan`、`/fk debug`、`/fk save`（保存并卸载记忆库，便于测试）；
-- 半径/超时配置 `config/fk-chest-checker.json`。
+- 命令 `F7` / `/cte scan`、`/cte debug`、`/cte save`（0.2.0 改为 `/cte`）；
+- 半径/超时配置 `config/cte-chest-checker.json`。
 
 ### Removed
 
@@ -22,11 +69,6 @@
 ### Verified
 
 - 本地 Fabric 1.21.1 + Servux 0.3.17：握手 `version=1`，25 区块扫描解析 5 个容器，
-  写入 5 条 Memory，`/fk save` 后 NBT 含 `netherite_block`/`smooth_stone`/`shulker_box`；
+  写入 5 条 Memory，`/cte save` 后 NBT 含 `netherite_block`/`smooth_stone`/`shulker_box`；
 - `tests/protocol_bot`：13/13 断言 PASS；
 - `tests/client_selftest/run.ps1`：隐藏窗口客户端自测 PASS。
-
-### Known issues
-
-- 与 Litematica 同装时共享 `servux:litematics` payload 类型，尚未做共存检测/转发（计划 0.1.1）；
-- 容器界面内目标物品格高亮未实现（计划 0.2.0，需接入 ChestTracker 当前搜索目标）。

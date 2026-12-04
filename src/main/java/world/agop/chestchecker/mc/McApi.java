@@ -56,7 +56,7 @@ import org.slf4j.LoggerFactory;
 public final class McApi {
 
     /** 模组日志名；与 fabric.mod.json / 构建脚本中的 mod id 保持一致。 */
-    private static final String MOD_ID = "agop-container-index";
+    private static final String MOD_ID = "fkchestchecker";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 

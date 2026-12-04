@@ -37,8 +37,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\run.
 2. 启动 `agop-container-index/build/test-client/launch.bat`；
 3. 窗口创建后立即 `SetWindowPos(-3200,0)` 移到屏幕外；
 4. 通过 RCON `list` 等待进服；
-5. 用 `WM_KEYDOWN/WM_CHAR` 向该窗口发送 `/fk scan`、`/fk save`（不抢焦点、不动真实鼠标）；
-6. 读取客户端日志确认 `[FK]`/`ChestTracker`；
+5. 用 `WM_KEYDOWN/WM_CHAR` 向该窗口发送 `/cte scan`、`/cte save`（不抢焦点、不动真实鼠标）；
+6. 读取客户端日志确认 `[CTE]`/`ChestTracker`；
 7. 解压最新 `chesttracker/**/*.nbt`，断言包含
    `minecraft:overworld`、`netherite_block`、`smooth_stone`。
 
