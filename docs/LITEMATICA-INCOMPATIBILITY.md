@@ -109,7 +109,7 @@ Unknown custom packet payload: servux:litematics
    `PayloadTypeRegistry` 在 mod 初始化阶段冻结注册，进服后再注册可能只影响本地发送，
    不影响已冻结的解码表。
 
-## 6. 需要朋友帮忙确认的问题
+## 6. 需要帮忙确认的问题
 
 1. Fabric API 0.116.18 中，两个 mod 用同一个 `CustomPayload.Id` 注册 S2C codec 时，
    实际行为是什么？是抛异常、静默覆盖，还是保留第一个？有没有官方推荐的“共享通道”做法？
