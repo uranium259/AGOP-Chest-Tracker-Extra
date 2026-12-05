@@ -44,7 +44,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\run.
 
 **2026-12-03 实测：`SELFTEST PASS`，exit 0，nbt 1764 字节。**
 
-## 3. 服务器 fixture
+## 3. Litematica 共存测试（0.3.0）
+
+`tests/client_selftest/litematica_compat.ps1`：在 `build/test-client-compat/<mode>` 下启动独立客户端，
+以离线 op `dick` 通过 `--quickPlayMultiplayer` 进入 `D:\Project\Clone\servux-test`（端口 25570）。
+
+```powershell
+# 无 Litematica
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\litematica_compat.ps1 -NoLitematica
+# 有 Litematica，实体数据同步关闭（默认）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\litematica_compat.ps1
+# 有 Litematica，实体数据同步开启（同时打开 Litematica debugLogging）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\litematica_compat.ps1 -EntityDataSync
+```
+
+可选参数：`-StartServer`（用 Java 21 启动测试服）、`-KeepClient`（结束后不关闭客户端）。
+
+**2026-12-05 实测：三种场景均 PASS，均为「容器 17（空 3，双箱合并 1），写入 16」。**
+同步开启场景下 Litematica 日志出现 `received METADATA from Servux` 与 `handleBulkEntityData`，
+说明数据包已转发给 Litematica。
+
+## 4. 服务器 fixture
 
 测试容器由 RCON 预先写入（见 `test-server/setup-*.txt`）：
 
@@ -52,7 +72,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\run.
 - 潜影盒 `(2,-60,12)`：下界合金块 ×5 + 钻石 ×7；
 - 箱子 `(-2,-60,12)`：下界合金块 ×8。
 
-## 4. 已知限制
+## 5. 已知限制
 
 - 客户端自测依赖本机固定路径与 `uranium_hydrogen` 离线用户名；
 - 不校验 ChestTracker GUI 像素（0.1 不做容器格子高亮）；

@@ -24,7 +24,10 @@ world.agop.chestchecker
   mc/McApi              intermediary 包装：MinecraftClient、聊天、玩家坐标、键位、命令
   network/
     ServuxPayload       CustomPayload（servux:litematics，原始字节）
+    ServuxChannel       通道共享：借用已注册 codec 收发原始字节、常驻分发 receiver、转发给 Litematica
     ServuxClient        握手、BulkEntityRequest、分片重组、失败区块
+  mixin/
+    GlobalReceiverRegistryMixin  其它模组对 servux:litematics 的注册/注销 → 挂上/摘下下游
   nbt/ContainerNbt      方块实体 NBT → List<SlotItem> → List<ItemStack>
   chesttracker/
     ChestTrackerBridge  MemoryBank 获取、MemoryBuilder、addMemory

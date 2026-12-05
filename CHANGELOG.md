@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05
+
+与 Litematica 投影共存。
+
+### Added
+
+- `network/ServuxChannel`：`servux:litematics` 通道共享层。装 Litematica 时借用它注册的 codec
+  收发原始字节；本模组常驻分发 receiver，每个包同时交给本模组和 Litematica；
+- `mixin/GlobalReceiverRegistryMixin`：把其它模组对该通道的注册/注销改为挂上/摘下下游，
+  避免 Litematica 注销 receiver 时删掉本模组的 receiver 并让服务端停止发包；
+- `/cte debug` 显示 `Litematica下游`；
+- `tests/client_selftest/litematica_compat.ps1`：隔离客户端共存自测。
+
+### Fixed
+
+- 同装 Litematica 时 `Unknown custom packet payload: servux:litematics`、扫描 0 容器。
+  根因见 `docs/LITEMATICA-INCOMPATIBILITY.md`。
+- `build.ps1`：classpath 改用 argfile，避免 libraries 较多时超出 Windows 命令行长度。
+
 ## 0.2.0 — 2026-12-04
 
 项目正式更名为 **AGOP-Chest-Tracker-Extra**，并明确放弃与 Litematica 共存。

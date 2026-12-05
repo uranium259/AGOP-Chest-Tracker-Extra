@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "fkchestchecker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "AGOP-Chest-Tracker-Extra",
-  "description": "直连 Servux 扫描容器，把内容写入 ChestTracker 记忆库；0.2.0 起明确不兼容 Litematica 投影，详见 docs/LITEMATICA-INCOMPATIBILITY.md。",
+  "description": "直连 Servux 扫描容器，把内容写入 ChestTracker 记忆库；0.3.0 起与 Litematica 投影共用 servux:litematics 通道，详见 docs/LITEMATICA-INCOMPATIBILITY.md。",
   "authors": [
     "uranium259"
   ],
@@ -16,6 +16,9 @@
       "world.agop.chestchecker.ChestTrackerExtraMod"
     ]
   },
+  "mixins": [
+    "fkchestchecker.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",

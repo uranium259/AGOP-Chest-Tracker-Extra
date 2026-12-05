@@ -55,7 +55,7 @@ function Invoke-Checked([string]$exe, [string[]]$arguments) {
 }
 
 $ModId = 'fkchestchecker'
-$ModVersion = '0.2.0'
+$ModVersion = '0.3.0'
 $JarName = "agop-chest-tracker-extra-$ModVersion.jar"
 
 $JAVAC = Join-Path $JdkDir 'bin\javac.exe'
@@ -175,7 +175,10 @@ New-Item -ItemType Directory -Force -Path $CLASSES | Out-Null
 $srcArgFile = Join-Path $BUILD 'sources.txt'
 # ASCII: Windows PowerShell 5.1 -Encoding UTF8 writes a BOM, which javac @argfile does not accept.
 Set-Content -LiteralPath $srcArgFile -Value $sources -Encoding ASCII
-Invoke-Checked $JAVAC @('-J-Duser.language=en', '-encoding', 'UTF-8', '--release', '21', '-proc:none', '-cp', $cp, '-d', $CLASSES, "@$srcArgFile")
+# The classpath goes into an argfile too: large .minecraft\libraries trees exceed the Windows command-line limit.
+$cpArgFile = Join-Path $BUILD 'classpath.txt'
+Set-Content -LiteralPath $cpArgFile -Value @('-cp', ('"' + ($cp -replace '\\', '/') + '"')) -Encoding ASCII
+Invoke-Checked $JAVAC @('-J-Duser.language=en', '-encoding', 'UTF-8', '--release', '21', '-proc:none', "@$cpArgFile", '-d', $CLASSES, "@$srcArgFile")
 
 # ---------------------------------------------------------------- 6. copy resources
 Write-Step "Copy resources"
@@ -249,12 +252,16 @@ if (-not $SkipVerify -and (Test-Path -LiteralPath $metaSource)) {
         $needMetaBuild = (Get-Item $metaSource).LastWriteTimeUtc -gt (Get-Item $metaClass).LastWriteTimeUtc
     }
     $metaCompileCp = (@($LOADER_JAR) + $libJars) -join ';'
+    $metaCompileArgFile = Join-Path $BUILD 'modmeta-compile-cp.txt'
+    Set-Content -LiteralPath $metaCompileArgFile -Value @('-cp', ('"' + ($metaCompileCp -replace '\\', '/') + '"')) -Encoding ASCII
     if ($needMetaBuild) {
         New-Item -ItemType Directory -Force -Path $metaOut | Out-Null
-        Invoke-Checked $JAVAC @('-J-Duser.language=en', '-encoding', 'UTF-8', '--release', '21', '-proc:none', '-cp', $metaCompileCp, '-d', $metaOut, $metaSource)
+        Invoke-Checked $JAVAC @('-J-Duser.language=en', '-encoding', 'UTF-8', '--release', '21', '-proc:none', "@$metaCompileArgFile", '-d', $metaOut, $metaSource)
     }
     $metaRunCp = (@($metaOut, $LOADER_JAR) + $libJars) -join ';'
-    & $JAVA '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' '-cp' $metaRunCp 'ModMetadataCheck' $root $OUT_JAR '0.20.1' $MODS_DIR $InstanceDir
+    $metaRunArgFile = Join-Path $BUILD 'modmeta-run-cp.txt'
+    Set-Content -LiteralPath $metaRunArgFile -Value @('-cp', ('"' + ($metaRunCp -replace '\\', '/') + '"')) -Encoding ASCII
+    & $JAVA '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' "@$metaRunArgFile" 'ModMetadataCheck' $root $OUT_JAR '0.20.1' $MODS_DIR $InstanceDir
     if ($LASTEXITCODE -ne 0) { throw "ModMetadataCheck failed (exit=$LASTEXITCODE)" }
     Write-Host "Fabric Loader metadata check PASS" -ForegroundColor Green
 }
