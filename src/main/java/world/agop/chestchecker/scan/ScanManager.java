@@ -208,6 +208,7 @@ public final class ScanManager {
         McApi.chat(" §7ChestTracker 记忆库: §f" + (ChestTrackerBridge.hasLoadedBank() ? "已加载" : "未加载"));
         McApi.chat(" §7直连 Servux: §f" + ServuxClient.isAvailable()
                 + " §7receiver=§f" + ServuxClient.receiverRegistered()
+                + " §7Litematica下游=§f" + world.agop.chestchecker.network.ServuxChannel.hasDownstream()
                 + " §7握手尝试=§f" + ServuxClient.metadataAttempts()
                 + " §7待回包=§f" + ServuxClient.pendingRequestCount()
                 + " §7服务端版本=§f" + ServuxClient.servuxVersion());

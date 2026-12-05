@@ -17,8 +17,6 @@ import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
 import net.minecraft.class_1923;
 import net.minecraft.class_2487;
@@ -33,10 +31,10 @@ import org.slf4j.LoggerFactory;
 import world.agop.chestchecker.mc.McApi;
 
 /**
- * 直连 Servux 协议客户端（0.1 起的唯一数据通道）。
+ * 直连 Servux 协议客户端。
  *
- * <p>0.2.0 明确不做 Litematica 共存：只注册本模组自己的 payload 类型。
- * 与 Litematica 同时安装时的失败原因见 docs/LITEMATICA-INCOMPATIBILITY.md。</p>
+ * <p>通道注册、收发与 Litematica 共存由 {@link ServuxChannel} 负责；本类只处理协议内容。
+ * 共存原理见 docs/LITEMATICA-INCOMPATIBILITY.md。</p>
  *
  * <p>协议：{@code servux:litematics}，body 第一个 varint 是包类型。</p>
  */
@@ -95,13 +93,9 @@ public final class ServuxClient {
         }
         initialized = true;
 
-        try {
-            PayloadTypeRegistry.playS2C().register(ServuxPayload.ID, ServuxPayload.CODEC);
-            PayloadTypeRegistry.playC2S().register(ServuxPayload.ID, ServuxPayload.CODEC);
-        } catch (Throwable t) {
-            LOGGER.error("[CTE] 注册 Servux payload 类型失败", t);
-        }
-        ensureReceiver();
+        ServuxChannel.setTap(ServuxClient::handlePayload);
+        ServuxChannel.registerPayloadTypes(false);
+        ensureReceiver(false);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             resetState();
@@ -109,7 +103,7 @@ public final class ServuxClient {
             servuxVersion = "";
             metadataAttempts = 0;
             metadataLastAttemptAt = 0L;
-            ensureReceiver();
+            ensureReceiver(true);
             sendMetadata();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -121,8 +115,8 @@ public final class ServuxClient {
             if (!McApi.inWorld()) {
                 return;
             }
-            if (!receiverRegistered) {
-                ensureReceiver();
+            if (!receiverRegistered || !ServuxChannel.installed()) {
+                ensureReceiver(true);
             }
             if (available || metadataAttempts >= METADATA_MAX_ATTEMPTS) {
                 return;
@@ -139,26 +133,15 @@ public final class ServuxClient {
             }
         });
 
-        LOGGER.info("[CTE] ServuxClient 已初始化：channel=servux:litematics（直连，自有 payload 类型）");
+        LOGGER.info("[CTE] ServuxClient 已初始化：channel=servux:litematics（Litematica 共存={}）",
+                ServuxChannel.litematicaLoaded());
     }
 
-    private static void ensureReceiver() {
+    private static void ensureReceiver(boolean allowFallback) {
         try {
-            if (receiverRegistered()) {
-                receiverRegistered = true;
-                return;
-            }
-            receiverRegistered = ClientPlayNetworking.registerGlobalReceiver(ServuxPayload.ID,
-                    (payload, context) -> {
-                        try {
-                            handlePayload(payload.data());
-                        } catch (Throwable t) {
-                            LOGGER.error("[CTE] Servux payload 处理异常", t);
-                        }
-                    });
+            receiverRegistered = ServuxChannel.install(allowFallback);
         } catch (Throwable t) {
-            // 标题界面/未进服时可能不允许注册，下一次 tick 或进服后再试。
-            // 注意：重复注册会抛异常，但全局 receiver 仍存在，不能据此把状态判死。
+            // 下一次 tick 或进服后再试。
             receiverRegistered = receiverRegistered();
             LOGGER.debug("[CTE] 暂时无法注册 Servux receiver: {}", t.toString());
         }
@@ -178,7 +161,7 @@ public final class ServuxClient {
 
     public static boolean receiverRegistered() {
         try {
-            return ClientPlayNetworking.getGlobalReceivers().contains(ServuxPayload.ID.comp_2242());
+            return ServuxChannel.installed();
         } catch (Throwable t) {
             return receiverRegistered;
         }
@@ -217,7 +200,7 @@ public final class ServuxClient {
             buffer.method_10804(C2S_BULK_ENTITY_REQUEST);
             buffer.writeLong(chunkPos.method_8324());
             buffer.method_10794(request);
-            if (!send(ServuxPayload.of(buffer))) {
+            if (!ServuxChannel.send(ServuxPayload.of(buffer).data())) {
                 return false;
             }
             PENDING.put(chunkKey(chunkPos.field_9181, chunkPos.field_9180), System.currentTimeMillis());
@@ -233,29 +216,16 @@ public final class ServuxClient {
         metadataAttempts++;
         try {
             class_2487 nbt = new class_2487();
-            nbt.method_10582("version", "agop-chest-tracker-extra/0.2.0");
+            nbt.method_10582("version", "agop-chest-tracker-extra/0.3.0");
             nbt.method_10582("name", "AGOP-Chest-Tracker-Extra");
             class_2540 buffer = ServuxPayload.newBuffer();
             buffer.method_10804(C2S_METADATA_REQUEST);
             buffer.method_10794(nbt);
-            boolean sent = send(ServuxPayload.of(buffer));
+            boolean sent = ServuxChannel.send(ServuxPayload.of(buffer).data());
             LOGGER.info("[CTE] Servux 元数据请求（第 {} 次，{}）", metadataAttempts,
                     sent ? "已发送" : "通道未就绪");
         } catch (Throwable t) {
             LOGGER.error("[CTE] 发送 Servux 元数据请求失败", t);
-        }
-    }
-
-    private static boolean send(ServuxPayload payload) {
-        try {
-            if (!ClientPlayNetworking.canSend(ServuxPayload.ID)) {
-                return false;
-            }
-            ClientPlayNetworking.send(payload);
-            return true;
-        } catch (Throwable t) {
-            LOGGER.warn("[CTE] Servux 发送失败: " + t);
-            return false;
         }
     }
 

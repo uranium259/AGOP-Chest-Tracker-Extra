@@ -1,4 +1,4 @@
-# AGOP-Chest-Tracker-Extra (0.2.0)
+# AGOP-Chest-Tracker-Extra (0.3.0)
 
 Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描附近容器，把结果写入
 [ChestTracker](https://github.com/JackFred2/ChestTracker) 的记忆库（MemoryBank）。
@@ -6,19 +6,18 @@ Minecraft **1.21.1 / Fabric** 客户端模组：**直连 Servux 协议**扫描�
 > **定位**：ChestTracker 的数据源插件，不重复实现索引/搜索界面/世界高亮。
 > 服务器上不需要打开容器，本模组就能把容器内容变成 ChestTracker 可搜索、可高亮的记录。
 
-## ⚠️ 0.2.0 明确不兼容 Litematica
+## Litematica 共存（0.3.0）
 
-**装 Litematica 的客户端请先移除 Litematica，或不要使用本模组。**
-两者会争抢同一个 `servux:litematics` payload 类型，导致客户端收到
-`Unknown custom packet payload: servux:litematics`，扫描结果为 0 个容器。
-
-失败现象、已尝试方案、根因分析的问题清单见
+0.3.0 起可以与 Litematica 同时安装：本模组常驻 `servux:litematics` 的 receiver，
+把每个包同时交给自己和 Litematica；Litematica 注销 receiver 时不再导致 Servux 停止发包。
+0.2.0 及更早版本同装时扫描结果为 0。根因与实现见
 **[docs/LITEMATICA-INCOMPATIBILITY.md](docs/LITEMATICA-INCOMPATIBILITY.md)**。
 
 ## 架构红线
 
 - 数据通道**只**用 `servux:litematics` 直连协议；不依赖 Litematica 的
   `EntitiesDataStorage`，不使用 malilib / 投影渲染。
+- 与 Litematica 共存只通过 Fabric API 层的通道共享实现，不引用 Litematica 的类。
 - 搜索、列表、世界描边、潜影盒预览全部由 ChestTracker 提供（LGPL-3.0，运行时依赖）。
 - 本仓库只维护：Servux 协议客户端、NBT→ItemStack、扫描会话、ChestTracker 写入桥、命令与无头测试。
 
@@ -54,7 +53,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 ```
 
 首次构建不加 `-SkipRemap` 会花 3–5 分钟把 MC jar 重映射为 intermediary；之后可复用
-`build/mc-intermediary`。产物：`build/agop-chest-tracker-extra-0.2.0.jar`。
+`build/mc-intermediary`。产物：`build/agop-chest-tracker-extra-0.3.0.jar`。
 需要客户端已安装 ChestTracker ≥ 2.6.0、Fabric API。
 
 `build.ps1` 会跑 `tools/VerifyJar`（静态链接校验）和 `tools/ModMetadataCheck`
@@ -70,7 +69,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 
 ## 文档
 
-- [Litematica 不兼容说明（0.2.0 重点）](docs/LITEMATICA-INCOMPATIBILITY.md)
+- [Litematica 共存说明](docs/LITEMATICA-INCOMPATIBILITY.md)
 - [全套实现路径](docs/implementation-plan.md)（历史施工图，命令已改为 `/cte`）
 - [架构](docs/architecture.md)
 - [Servux 协议](docs/servux-protocol.md)
@@ -78,6 +77,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 
 ## 状态
 
+- `0.3.0`：与 Litematica 共存。隔离客户端实测（不装 / 装且同步关闭 / 装且同步开启）均为
+  `容器 17，写入 16`；同步开启时 Litematica 也正常收到 Servux 数据。
 - `0.2.0`：在 0.1.1 验证过的扫描/双箱/清理/自动扫描之上，**移除 Litematica 共存代码**，
   改名为 AGOP-Chest-Tracker-Extra，命令统一为 `/cte`。构建、VerifyJar、ModMetadataCheck 通过。
 - `0.1.1`（未单独发布）：双箱合并、失效清理、自动扫描已在本地服务器验证：
@@ -86,4 +87,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
   - 进服自动扫描先于手动命令执行。
 - `0.1.0`：首个可用版本，直连 Servux 握手 `protocolVersion=1`，25 区块扫描 5 个容器，
   写入 5 条 Memory；协议机器人 13/13 PASS。
-- 已知限制：Litematica 共存（0.2.0 明确不支持，见上）；容器界面内目标物品格高亮未实现。
+- 已知限制：容器界面内目标物品格高亮未实现。
