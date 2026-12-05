@@ -1,4 +1,4 @@
-﻿# AGOP Container Index - offline build script (ASCII only: Windows PowerShell 5.1 reads .ps1 as ANSI without BOM)
+# AGOP Container Index - offline build script (ASCII only: Windows PowerShell 5.1 reads .ps1 as ANSI without BOM)
 #
 # No network / Gradle required. It reuses the files already present in the local Minecraft
 # instance:
@@ -55,7 +55,7 @@ function Invoke-Checked([string]$exe, [string[]]$arguments) {
 }
 
 $ModId = 'fkchestchecker'
-$ModVersion = '0.3.0'
+$ModVersion = '0.3.1'
 $JarName = "agop-chest-tracker-extra-$ModVersion.jar"
 
 $JAVAC = Join-Path $JdkDir 'bin\javac.exe'

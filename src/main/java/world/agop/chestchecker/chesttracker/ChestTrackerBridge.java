@@ -69,6 +69,36 @@ public final class ChestTrackerBridge {
     }
 
     /**
+     * 主动把当前记忆库落盘一次。
+     *
+     * <p>ChestTracker 的 {@code addMemory/removeMemory} 只改内存，落盘只发生在打开容器界面、
+     * loadOrCreate、unload 等少数时机；扫描完成后不落盘的话，崩溃/退出会丢掉整轮扫描结果。
+     * 优先调用实现类的 save()（同步、无 UI 副作用），失败再退回 API 的 unload+reload。</p>
+     *
+     * @return 是否成功触发落盘
+     */
+    public static boolean save() {
+        try {
+            Class<?> impl = Class.forName("red.jackf.chesttracker.impl.memory.MemoryBankAccessImpl");
+            Object instance = impl.getField("INSTANCE").get(null);
+            impl.getMethod("save").invoke(instance);
+            return true;
+        } catch (Throwable t) {
+            LOGGER.warn("[CTE] 直接保存记忆库失败，尝试 unload+reload: " + t);
+        }
+        try {
+            if (MemoryBankAccess.INSTANCE.getLoaded().isEmpty()) {
+                return false;
+            }
+            boolean unloaded = MemoryBankAccess.INSTANCE.unload();
+            return ensureBank() && unloaded;
+        } catch (Throwable t) {
+            LOGGER.warn("[CTE] 回退保存记忆库失败", t);
+            return false;
+        }
+    }
+
+    /**
      * 写入一条 Memory（会覆盖同坐标旧记录）。
      *
      * @param otherPositions 双箱另一半等“连接位置”；无则传空列表

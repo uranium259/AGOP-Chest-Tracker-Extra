@@ -63,9 +63,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SkipRemap
 
 见 [docs/headless-testing.md](docs/headless-testing.md)：
 
-1. `tests/protocol_bot/`：Python 机器人直连本地 Fabric 服务器，完成登录/配置阶段，
-   发 Servux 请求并断言返回 NBT（完全无窗口）。
-2. `-Dfkchest.selftest=true`：隐藏窗口客户端自测，自动扫描并断言 ChestTracker Memory。
+1. `tests/protocol_bot/`：Python 协议机器人直连本地 Fabric + Servux 服务器，
+   完成登录/配置阶段，发 Servux 请求并断言返回 NBT（完全无窗口，不启动客户端）。
+2. `tests/client_selftest/run.ps1`：隐藏窗口的真实客户端自测。它会把
+   `build/agop-chest-tracker-extra-<version>.jar` 装进 `test-client/mods`（旧 jar 移出并校验
+   `fabric.mod.json` 版本）、轮转 `client/logs/latest.log` 只接受本次日志、隐藏启动客户端并
+   移到屏幕外、RCON 等待进服、PostMessage 发送 `/cte scan`，断言
+   `[CTE] Servux 握手成功` 与 `[CTE] 扫描完成：`（容器数 > 0），再 `/cte save` 并校验新生成的
+   ChestTracker NBT；失败时打印缺失断言 + 日志尾部，退出码非 0。
+   同一客户端目录只允许一个自测并发（`logs/selftest.lock`）；共享机器上其它客户端的窗口/会话会被忽略，
+   `-KickExisting` 仅在确认是残留会话时才会踢人（默认不踢）。
+
+```powershell
+cd fk-chest-checker
+# 静态自检（不启动、不改文件）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\run.ps1 -DryRun
+# 完整自测（需本地测试服务器）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\client_selftest\run.ps1
+```
+
+> 不存在 `-Dfkchest.selftest=true` 之类的 JVM 属性：客户端模组没有自测模式，
+> 脚本通过 `/cte scan`、`/cte save` 聊天命令驱动真实客户端。固定路径/用户名限制与退出码
+> 见上面的文档。
 
 ## 文档
 

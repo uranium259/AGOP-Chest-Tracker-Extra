@@ -16,7 +16,7 @@ import world.agop.chestchecker.scan.ScanManager;
 public final class ChestTrackerExtraMod implements ClientModInitializer {
     /** 模组 id 保持不变，避免升级时丢配置/键位；显示名从 0.2.0 起改为 AGOP-Chest-Tracker-Extra。 */
     public static final String MOD_ID = "fkchestchecker";
-    public static final String VERSION = "0.3.0";
+    public static final String VERSION = "0.3.1";
 
     private static class_304 scanKey;
 

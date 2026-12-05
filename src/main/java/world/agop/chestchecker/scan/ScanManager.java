@@ -251,7 +251,13 @@ public final class ScanManager {
         private int noData;
         private int blockEntities;
         private int paired;
+        private int partialChests;
         private int removedStale;
+        private long maxTickNanos;
+        private long finishNanos;
+        private long writeNanos;
+        private long cleanNanos;
+        private boolean performanceLogged;
         private final long startedAt = System.currentTimeMillis();
 
         private Session(int radius, int timeoutTicks) {
@@ -292,6 +298,7 @@ public final class ScanManager {
         }
 
         private void tick() {
+            long tickStarted = System.nanoTime();
             if (!McApi.inWorld()) {
                 abort("已离开世界，本次扫描取消");
                 return;
@@ -322,6 +329,14 @@ public final class ScanManager {
             }
             if (finished.size() >= chunks.size()) {
                 finish();
+            }
+            long spent = System.nanoTime() - tickStarted;
+            if (spent > maxTickNanos) {
+                maxTickNanos = spent;
+            }
+            if (finishNanos > 0L && !performanceLogged) {
+                performanceLogged = true;
+                McApi.logInfo("[CTE] 性能: maxTick=" + (maxTickNanos / 1_000_000.0) + "ms（含 finish）");
             }
         }
 
@@ -366,19 +381,39 @@ public final class ScanManager {
         }
 
         private void finish() {
+            long finishStarted = System.nanoTime();
+            long writeStarted = System.nanoTime();
             List<Group> groups = groupDoubleChests();
             writeGroups(groups);
+            writeNanos = System.nanoTime() - writeStarted;
+            long cleanStarted = System.nanoTime();
             removedStale = cleanStaleMemories(groups);
+            cleanNanos = System.nanoTime() - cleanStarted;
+            long saveStarted = System.currentTimeMillis();
+            boolean saved = ChestTrackerBridge.save();
+            long saveMs = System.currentTimeMillis() - saveStarted;
+            finishNanos = System.nanoTime() - finishStarted;
+            if (saveMs > 50L) {
+                McApi.logInfo("[CTE] 记忆库保存耗时 " + saveMs + "ms（超过 50ms，后续可优化为异步/批量）");
+            }
+            McApi.logInfo("[CTE] 性能: finish=" + (finishNanos / 1_000_000.0) + "ms, write="
+                    + (writeNanos / 1_000_000.0) + "ms, clean=" + (cleanNanos / 1_000_000.0)
+                    + "ms, save=" + saveMs + "ms");
             long elapsed = System.currentTimeMillis() - startedAt;
             session = null;
             lastResult = "容器 " + containers + "（空 " + emptyContainers + "，双箱合并 " + paired
+                    + (partialChests > 0 ? "，半箱缺失 " + partialChests : "")
                     + "），写入 " + written + "，失败 " + writeFailed + "，清理 " + removedStale
                     + "，无数据区块 " + noData + "，方块实体 " + blockEntities
+                    + "，保存 " + (saved ? "成功" : "失败") + "（" + saveMs + "ms）"
                     + "，用时 " + (elapsed / 1000.0) + "s";
             McApi.chat("§a[CTE] 扫描完成：§f" + containers + "§a 个容器（空 §f" + emptyContainers
-                    + "§a，双箱合并 §f" + paired + "§a），写入 §f" + written + "§a 条"
+                    + "§a，双箱合并 §f" + paired
+                    + (partialChests > 0 ? "§a，半箱缺失 §c" + partialChests : "")
+                    + "§a），写入 §f" + written + "§a 条"
                     + (writeFailed > 0 ? "§c（失败 " + writeFailed + "）" : "")
                     + (removedStale > 0 ? "，清理失效 §f" + removedStale + "§a 条" : "")
+                    + "，保存 " + (saved ? "§a成功" : "§c失败")
                     + "，用时 §f" + (elapsed / 1000.0) + "§a 秒。");
             McApi.logInfo("[CTE] 扫描完成: " + lastResult);
         }
@@ -405,6 +440,14 @@ public final class ScanManager {
                     paired++;
                 } else {
                     used.add(container.pos().method_10063());
+                    if (isHalfChest(container)) {
+                        // 双箱只解析到一半时，绝不能把半箱当成完整容器写入：
+                        // 否则数量会少一半，且搜索/高亮会给出错误结果。
+                        partialChests++;
+                        McApi.logInfo("[CTE] 半箱配对缺失，跳过写入 @" + container.pos()
+                                + " type=" + container.chestType());
+                        continue;
+                    }
                     groups.add(new Group(container.pos(), container.items(), container.block(), List.of()));
                 }
             }
@@ -412,6 +455,10 @@ public final class ScanManager {
         }
 
         /** 只按方块状态配对：同方块、同 facing、left/right 互补、相邻轴正确。 */
+        private boolean isHalfChest(ParsedContainer container) {
+            return "left".equals(container.chestType()) || "right".equals(container.chestType());
+        }
+
         private ParsedContainer findPair(ParsedContainer container) {
             if (container.chestType() == null || container.facing() == null) {
                 return null;
