@@ -1,4 +1,4 @@
-# AGOP Container Index - offline build script (ASCII only: Windows PowerShell 5.1 reads .ps1 as ANSI without BOM)
+﻿# AGOP Container Index - offline build script (ASCII only: Windows PowerShell 5.1 reads .ps1 as ANSI without BOM)
 #
 # No network / Gradle required. It reuses the files already present in the local Minecraft
 # instance:
@@ -177,8 +177,8 @@ $srcArgFile = Join-Path $BUILD 'sources.txt'
 Set-Content -LiteralPath $srcArgFile -Value $sources -Encoding ASCII
 # The classpath goes into an argfile too: large .minecraft\libraries trees exceed the Windows command-line limit.
 $cpArgFile = Join-Path $BUILD 'classpath.txt'
-Set-Content -LiteralPath $cpArgFile -Value @('-cp', ('"' + ($cp -replace '\\', '/') + '"')) -Encoding ASCII
-Invoke-Checked $JAVAC @('-J-Duser.language=en', '-encoding', 'UTF-8', '--release', '21', '-proc:none', "@$cpArgFile", '-d', $CLASSES, "@$srcArgFile")
+[System.IO.File]::WriteAllText($cpArgFile, ('-cp' + [Environment]::NewLine + '"' + ($cp -replace '\\', '/') + '"'), (New-Object System.Text.UTF8Encoding($false)))
+Invoke-Checked $JAVAC @('-J-Duser.language=en', '-J-Dfile.encoding=UTF-8', '-encoding', 'UTF-8', '--release', '21', '-proc:none', "@$cpArgFile", '-d', $CLASSES, "@$srcArgFile")
 
 # ---------------------------------------------------------------- 6. copy resources
 Write-Step "Copy resources"
